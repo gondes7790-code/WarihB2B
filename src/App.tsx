@@ -31,67 +31,131 @@ function Brand() {
   </a>;
 }
 
-function PathCarousel() {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
+const wrapOffset = (index: number, pos: number, count: number) => (((index - pos + count / 2) % count) + count) % count - count / 2;
 
-  useEffect(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    const cards = Array.from(el.querySelectorAll<HTMLElement>('.path-card'));
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const center = el.scrollLeft + el.clientWidth / 2;
-      let best = 0;
-      let bestDistance = Infinity;
-      cards.forEach((card, i) => {
-        const offset = (card.offsetLeft + card.offsetWidth / 2 - center) / card.offsetWidth;
-        const clamped = Math.max(-1.6, Math.min(1.6, offset));
-        card.style.setProperty('--o', clamped.toFixed(3));
-        card.style.setProperty('--a', Math.abs(clamped).toFixed(3));
-        if (Math.abs(offset) < bestDistance) { bestDistance = Math.abs(offset); best = i; }
-      });
-      setActive(best);
+const pathCardStyle = (d: number): React.CSSProperties => {
+  const a = Math.abs(d);
+  return {
+    transform: `translate3d(calc(var(--cw) * ${(d * 0.93).toFixed(4)}), 0, ${(-Math.min(a, 2) * 60).toFixed(1)}px) rotateY(${(d * 38).toFixed(2)}deg) scale(${(1 - Math.min(a, 2) * 0.1).toFixed(4)})`,
+    opacity: a <= 1 ? 1 - a * 0.1 : Math.max(0, 0.9 - (a - 1) * 1.5),
+    zIndex: 100 - Math.round(Math.min(a, 2) * 10),
+    pointerEvents: a > 1.2 ? 'none' : 'auto',
+  };
+};
+
+function PathCarousel() {
+  const count = PILLARS.length;
+  const stageRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const posRef = useRef(0);
+  const frameRef = useRef(0);
+  const drag = useRef({ on: false, moved: false, startX: 0, startPos: 0, lastX: 0, lastT: 0, velocity: 0 });
+  const [active, setActive] = useState(0);
+  const activeRef = useRef(0);
+
+  const apply = (pos: number) => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    stage.querySelectorAll<HTMLElement>('.path-card').forEach((card, i) => {
+      const st = pathCardStyle(wrapOffset(i, pos, count));
+      card.style.transform = String(st.transform);
+      card.style.opacity = String(st.opacity);
+      card.style.zIndex = String(st.zIndex);
+      card.style.pointerEvents = String(st.pointerEvents);
+    });
+    const index = ((Math.round(pos) % count) + count) % count;
+    if (index !== activeRef.current) { activeRef.current = index; setActive(index); }
+  };
+
+  const animateTo = (target: number) => {
+    cancelAnimationFrame(frameRef.current);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { posRef.current = target; apply(target); return; }
+    const step = () => {
+      const diff = target - posRef.current;
+      if (Math.abs(diff) < 0.002) { posRef.current = target; apply(target); return; }
+      posRef.current += diff * 0.14;
+      apply(posRef.current);
+      frameRef.current = requestAnimationFrame(step);
     };
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
-    update();
-    el.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      el.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, []);
+    frameRef.current = requestAnimationFrame(step);
+  };
 
   const goTo = (index: number) => {
-    const el = trackRef.current;
-    const card = el?.querySelectorAll<HTMLElement>('.path-card')[index];
-    if (!el || !card) return;
-    el.scrollTo({ left: card.offsetLeft + card.offsetWidth / 2 - el.clientWidth / 2, behavior: 'smooth' });
+    const base = Math.round(posRef.current);
+    let delta = (((index - base) % count) + count) % count;
+    if (delta > count / 2) delta -= count;
+    animateTo(base + delta);
+  };
+  const move = (dir: number) => animateTo(Math.round(posRef.current) + dir);
+
+  useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
+
+  useEffect(() => {
+    const tabs = tabsRef.current;
+    const button = tabs?.children[active] as HTMLElement | undefined;
+    if (tabs && button) tabs.scrollTo({ left: button.offsetLeft - (tabs.clientWidth - button.offsetWidth) / 2, behavior: 'smooth' });
+  }, [active]);
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    cancelAnimationFrame(frameRef.current);
+    const d = drag.current;
+    d.on = true; d.moved = false; d.startX = e.clientX; d.startPos = posRef.current; d.lastX = e.clientX; d.lastT = performance.now(); d.velocity = 0;
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d.on) return;
+    const dx = e.clientX - d.startX;
+    if (!d.moved && Math.abs(dx) > 8) { d.moved = true; e.currentTarget.setPointerCapture(e.pointerId); }
+    if (!d.moved) return;
+    const card = e.currentTarget.querySelector<HTMLElement>('.path-card');
+    const stepPx = (card?.offsetWidth || 400) * 0.93;
+    const now = performance.now();
+    d.velocity = -((e.clientX - d.lastX) / stepPx) / Math.max(1, now - d.lastT) * 1000;
+    d.lastX = e.clientX; d.lastT = now;
+    posRef.current = d.startPos - dx / stepPx;
+    apply(posRef.current);
+  };
+  const onPointerUp = () => {
+    const d = drag.current;
+    if (!d.on) return;
+    d.on = false;
+    if (!d.moved) return;
+    const projected = posRef.current + Math.max(-1.2, Math.min(1.2, d.velocity * 0.18));
+    animateTo(Math.round(projected));
+  };
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); move(1); }
   };
 
   return <div className="path-carousel reveal">
-    <div className="path-tabs" role="tablist" aria-label="Resource paths">
-      {PILLARS.map((p, i) => <button type="button" role="tab" aria-selected={active === i} className={active === i ? 'is-active' : ''} key={p.path} onClick={() => goTo(i)}>{p.label}</button>)}
-    </div>
-    <div className="path-stage">
-      <div className="path-track" ref={trackRef}>
-        {PILLARS.map((p, i) => <a className={`path-card tone-${i}`} href={p.path} key={p.path} aria-label={p.label}
-          onClick={(e) => { if (i !== active) { e.preventDefault(); goTo(i); } }}>
-          <span className="path-index">00{i + 1}</span>
-          <CustomIcon name={p.icon} size={72} />
-          <h3>{p.label}</h3>
-          <p>{p.detail}</p>
-          <span className="tile-arrow" aria-hidden="true">→</span>
-        </a>)}
+    <div className="path-tabs-wrap">
+      <div className="path-tabs" role="tablist" aria-label="Resource paths" ref={tabsRef}>
+        {PILLARS.map((p, i) => <button type="button" role="tab" aria-selected={active === i} className={active === i ? 'is-active' : ''} key={p.path} onClick={() => goTo(i)}>
+          <img src={`/illustrations/${p.icon}.svg`} width={20} height={17} alt="" aria-hidden="true" />{p.label}
+        </button>)}
       </div>
     </div>
+    <div className="path-stage" ref={stageRef} role="group" aria-roledescription="carousel" aria-label="Four resource paths" tabIndex={0}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onKeyDown={onKeyDown}
+      onClickCapture={(e) => { if (drag.current.moved) { e.preventDefault(); e.stopPropagation(); drag.current.moved = false; } }}>
+      {PILLARS.map((p, i) => <a className={`path-card path-tone-${i}`} href={p.path} key={p.path} draggable={false}
+        style={pathCardStyle(wrapOffset(i, 0, count))} tabIndex={active === i ? 0 : -1}
+        onClick={(e) => { if (activeRef.current !== i) { e.preventDefault(); goTo(i); } }}>
+        <span className="path-body">
+          <span className="path-index">00{i + 1}</span>
+          <h3>{p.label}</h3>
+          <p>{p.detail}</p>
+          <span className="path-cta">Explore <span aria-hidden="true">→</span></span>
+        </span>
+        <span className="path-visual" aria-hidden="true"><img src={`/illustrations/${p.icon}.svg`} alt="" draggable={false} /></span>
+      </a>)}
+    </div>
     <div className="path-controls">
-      <button type="button" className="path-nav" aria-label="Previous path" disabled={active === 0} onClick={() => goTo(active - 1)}>←</button>
-      <span className="path-count" aria-live="polite">{active + 1} / {PILLARS.length}</span>
-      <button type="button" className="path-nav" aria-label="Next path" disabled={active === PILLARS.length - 1} onClick={() => goTo(active + 1)}>→</button>
+      <button type="button" className="path-nav" aria-label="Previous path" onClick={() => move(-1)}>←</button>
+      <span className="path-dots" aria-hidden="true">{PILLARS.map((p, i) => <i key={p.path} className={active === i ? 'is-active' : ''} />)}</span>
+      <button type="button" className="path-nav" aria-label="Next path" onClick={() => move(1)}>→</button>
     </div>
   </div>;
 }
