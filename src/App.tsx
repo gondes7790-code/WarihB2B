@@ -365,7 +365,7 @@ function HomePage() {
 
     <section className="home-section container">
       <SectionHead eyebrow="By industry" title="The right questions depend on how you work." action={<ArrowLink href="/industries/">All industries</ArrowLink>} />
-      <div className="ind-grid">{INDUSTRIES.map((i, n) => <a className={`ind-card tone-${n} reveal`} href={i.path} key={i.path}>
+      <div className="ind-grid">{INDUSTRIES.map((i, n) => <a className={`ind-card tone-${n} reveal`} href={i.path} key={i.path} style={{ ['--ind-art' as string]: `url(/illustrations/${slugify(i.title)}.svg)` }}>
         <img src={`/illustrations/${slugify(i.title)}.svg`} alt="" aria-hidden="true" loading="lazy" decoding="async" width="72" height="60" />
         <h3>{i.title}</h3>
       </a>)}</div>
