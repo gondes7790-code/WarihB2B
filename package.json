@@ -17,6 +17,7 @@
     "test:e2e": "python3 test/e2e/admin.e2e.py",
     "check:release": "node scripts/check-release.mjs",
     "db:migrate:staging": "wrangler d1 migrations apply warihkarya-staging --env staging --remote",
+    "deploy": "pnpm run build && wrangler deploy --env=\"\"",
     "deploy:staging": "node scripts/check-release.mjs staging && npm run build && wrangler deploy --env staging",
     "typecheck:worker": "tsc --noEmit -p tsconfig.worker.json"
   },
