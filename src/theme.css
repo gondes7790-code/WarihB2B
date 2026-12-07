@@ -344,3 +344,61 @@ input, select, textarea { border-radius: 12px; }
 .dark-band .eyebrow { color: rgba(10, 15, 28, .62); }
 .dark-band h2 { color: var(--ink); }
 .dark-band .section-heading > p { color: rgba(10, 15, 28, .74); }
+
+/* ---------- Floating nav: Tools button has its own colour ---------- */
+.float-nav .float-pill a.float-cta { padding: 10px 16px; background: var(--sky); color: var(--ink); font-weight: 700; box-shadow: 0 0 0 1px rgba(255, 255, 255, .18) inset; }
+.float-nav .float-pill a.float-cta:hover { background: #fff; color: var(--ink); }
+.float-nav[data-tone="light"] .float-pill a.float-cta { background: var(--sky); color: var(--ink); box-shadow: none; }
+.float-nav[data-tone="light"] .float-pill a.float-cta:hover { background: var(--ink); color: #fff; }
+.float-nav[data-tone="dark"] .float-pill a.float-cta { background: var(--sky); color: var(--ink); }
+.float-nav[data-tone="dark"] .float-pill a.float-cta:hover { background: #fff; color: var(--ink); }
+.float-nav[data-tone="blue"] .float-pill a.float-cta { background: #fff; color: var(--ink); }
+.float-nav[data-tone="blue"] .float-pill a.float-cta:hover { background: var(--ink); color: #fff; }
+
+/* ---------- Home hero: dotted field + gradient highlight ---------- */
+body { overflow-x: clip; }
+.home-hero { position: relative; isolation: isolate; }
+.home-hero::before {
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: -8px; left: 50%; width: 100vw; transform: translateX(-50%);
+  background-image: radial-gradient(circle at center, rgba(2, 132, 199, .38) 1.2px, transparent 1.7px);
+  background-size: 22px 22px; background-position: center top;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .55) 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .55) 55%, transparent 100%);
+  pointer-events: none;
+}
+.home-hero::after {
+  content: ""; position: absolute; z-index: -1; top: -60px; right: -8%; width: 460px; height: 460px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 189, 248, .2), transparent 68%); pointer-events: none;
+}
+.home-hero h1 .hl {
+  color: var(--cerulean);
+  background: linear-gradient(100deg, var(--cerulean-ink) 0%, var(--cerulean) 45%, var(--sky) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+@media (max-width: 640px) { .home-hero::before { background-size: 18px 18px; } .home-hero::after { width: 300px; height: 300px; right: -30%; } }
+@media print { .home-hero::before, .home-hero::after { display: none; } }
+
+/* ---------- Child pages: same dotted hero + highlight as the home hero ---------- */
+.page-intro { position: relative; isolation: isolate; overflow: hidden; }
+.page-intro::before {
+  content: ""; position: absolute; z-index: -1; inset: 0;
+  background-image: radial-gradient(circle at center, rgba(2, 132, 199, .38) 1.2px, transparent 1.7px);
+  background-size: 22px 22px; background-position: center top;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .5) 60%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .5) 60%, transparent 100%);
+  pointer-events: none;
+}
+.page-intro::after {
+  content: ""; position: absolute; z-index: -1; top: -90px; right: -6%; width: 380px; height: 380px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 189, 248, .18), transparent 68%); pointer-events: none;
+}
+.page-intro h1 .hl {
+  color: var(--cerulean);
+  background: linear-gradient(100deg, var(--cerulean-ink) 0%, var(--cerulean) 45%, var(--sky) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+@media (max-width: 640px) { .page-intro::before { background-size: 18px 18px; } .page-intro::after { width: 260px; height: 260px; right: -30%; } }

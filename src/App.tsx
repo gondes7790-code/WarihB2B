@@ -393,7 +393,7 @@ function HomePage() {
   return <>
     <section className="home-hero container">
       <span className="chip">Business resource &amp; intelligence</span>
-      <h1>Make better business decisions with better information.</h1>
+      <h1>Make better business decisions <span className="hl">with better information.</span></h1>
       <p className="home-lead">Software guides, cost analysis and practical tools for teams that want to decide with clarity.</p>
       <SearchForm id="query-hero" className="hero-search" />
       <div className="hero-actions">
@@ -462,9 +462,16 @@ function Breadcrumbs({ page }: { page: PageData }) {
     <span aria-hidden="true">/</span><span aria-current="page">{page.parent ? page.heading : page.eyebrow}</span></nav>;
 }
 
+function HeadingHl({ text }: { text: string }) {
+  const words = text.trim().split(/\s+/);
+  if (words.length < 3) return <>{text}</>;
+  const n = Math.min(4, Math.max(2, Math.ceil(words.length / 3)));
+  return <>{words.slice(0, -n).join(' ')} <span className="hl">{words.slice(-n).join(' ')}</span></>;
+}
+
 function PageIntro({ page, compact: isCompact = false }: { page: PageData; compact?: boolean }) {
   return <section className="page-intro"><div className="container"><Breadcrumbs page={page} />
-    <Eyebrow>{page.eyebrow}</Eyebrow><h1>{page.heading}</h1>
+    <Eyebrow>{page.eyebrow}</Eyebrow><h1><HeadingHl text={page.heading} /></h1>
     {!isCompact && <p className="page-lead">{page.intro}</p>}
   </div></section>;
 }
@@ -505,7 +512,7 @@ function TopicPage({ page }: { page: PageData }) {
   return <>
     <section className="page-intro"><div className="container article-head">
       <Breadcrumbs page={page} />
-      <h1>{page.heading}</h1>
+      <h1><HeadingHl text={page.heading} /></h1>
       <p className="byline">WarihKarya Editorial Team · Reviewed {LAST_REVIEWED} · {readingMinutes(page)} min read</p>
     </div></section>
     <section className="container article-layout">
