@@ -267,27 +267,40 @@ function Header() {
   </>;
 }
 
-// Luminance (0-1) of the page background behind a point, read from the element stack under it.
-function luminanceAt(x: number, y: number, skip: Element | null): number | null {
+type NavTone = 'light' | 'dark' | 'blue';
+
+// Tone of the page behind a point: an explicit data-nav-tone on a section wins,
+// otherwise it is read from the background colour of the element stack under the point.
+function toneAt(x: number, y: number, skip: Element | null): NavTone | null {
   const parse = (css: string) => (css.match(/rgba?\([^)]*\)/g) || []).map((c) => {
     const n = c.replace(/rgba?\(|\)/g, '').split(/[ ,/]+/).filter(Boolean).map(Number);
     return { r: n[0], g: n[1], b: n[2], a: n.length > 3 ? n[3] : 1 };
   }).filter((c) => c.a > 0.5);
-  const lum = (c: { r: number; g: number; b: number }) => (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
+  const classify = (cs: { r: number; g: number; b: number }[]): NavTone => {
+    const r = cs.reduce((t, c) => t + c.r, 0) / cs.length;
+    const g = cs.reduce((t, c) => t + c.g, 0) / cs.length;
+    const b = cs.reduce((t, c) => t + c.b, 0) / cs.length;
+    const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    if (lum < 0.3) return 'dark';
+    if (b - r > 60 && b > 140 && lum < 0.78) return 'blue';
+    return 'light';
+  };
   for (const el of document.elementsFromPoint(x, y)) {
     if (skip && skip.contains(el)) continue;
+    const forced = el.closest('[data-nav-tone]')?.getAttribute('data-nav-tone');
+    if (forced === 'light' || forced === 'dark' || forced === 'blue') return forced;
     const st = getComputedStyle(el);
     const colors = parse(st.backgroundColor);
-    if (colors.length) return lum(colors[0]);
+    if (colors.length) return classify(colors);
     const grad = parse(st.backgroundImage);
-    if (grad.length) return grad.reduce((sum, c) => sum + lum(c), 0) / grad.length;
+    if (grad.length) return classify(grad);
   }
   return null;
 }
 
 function FloatNav() {
   const [more, setMore] = useState(false);
-  const [onDark, setOnDark] = useState(false);
+  const [tone, setTone] = useState<NavTone>('light');
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
     let frame = 0;
@@ -296,8 +309,8 @@ function FloatNav() {
       const nav = navRef.current;
       if (!nav) return;
       const box = nav.getBoundingClientRect();
-      const l = luminanceAt(box.left + box.width / 2, box.top + box.height / 2, nav);
-      if (l !== null) setOnDark(l < 0.5);
+      const t = toneAt(box.left + box.width / 2, box.top + box.height / 2, nav);
+      if (t) setTone(t);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(sample); };
     sample();
@@ -315,7 +328,7 @@ function FloatNav() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [more]);
-  return <nav className={`float-nav${onDark ? ' is-on-dark' : ''}`} ref={navRef} aria-label="Main navigation">
+  return <nav className="float-nav" data-tone={tone} ref={navRef} aria-label="Main navigation">
     {more && <div className="float-more" id="float-more">{MORE_LINKS.map((item) => <a key={item.path} href={item.path}>{item.label}</a>)}</div>}
     <div className="float-pill">
       <a href="/software-reviews/">Software</a>
