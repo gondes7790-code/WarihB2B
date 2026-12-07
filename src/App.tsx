@@ -38,7 +38,12 @@ function CustomIcon({ name, size = 24 }: { name: string; size?: number }) {
     vendor: <><path d="M4 7h16M7 4h10v17H7z" /><path d="M9 11h6M9 15h4" /></>,
     checklist: <><path d="M6 4h12v17H6z" /><path d="m9 9 1.5 1.5L13 8M9 14l1.5 1.5L13 13M9 18h6" /></>,
   };
-  return <svg className="custom-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] || paths.tools}</svg>;
+  return <svg className={`custom-icon custom-icon-${name}`} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={`url(#wk-icon-${name})`} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <defs><linearGradient id={`wk-icon-${name}`} x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse"><stop stopColor="#42a5f5"/><stop offset="1" stopColor="#126b91"/></linearGradient></defs>
+    <rect x=".65" y=".65" width="22.7" height="22.7" rx="6" fill="#eaf5ff" stroke="none" opacity=".55" />
+    <circle cx="19.5" cy="4.5" r="1" fill="#42a5f5" stroke="none" />
+    {paths[name] || paths.tools}
+  </svg>;
 }
 
 function SearchForm({ id, className = '', value, onChange }: { id: string; className?: string; value?: string; onChange?: (value: string) => void }) {
@@ -85,13 +90,13 @@ function Header() {
 
 function Footer() {
   return <footer className="site-footer">
-    <div className="footer-main">
+    <div className="footer-main reveal">
       <div className="footer-about"><Brand /><p>Independent business research and practical tools for teams that want to decide with clearer information.</p></div>
       <div className="footer-column"><b>Explore</b>{NAV.map((item) => <a key={item.path} href={item.path}>{item.label}</a>)}</div>
       <div className="footer-column"><b>Method</b><a href="/methodology/">Methodology</a><a href="/editorial-policy/">Editorial Policy</a><a href="/affiliate-disclosure/">Affiliate Disclosure</a></div>
       <div className="footer-column"><b>About</b><a href="/about/">About</a><a href="/privacy-policy/">Privacy Policy</a><a href="/contact/">Contact</a></div>
     </div>
-    <div className="footer-bottom"><span>© WarihKarya · B2B Authority &amp; Resource Portal</span><span>Editorial preview · Vendor content not yet published</span></div>
+    <div className="footer-bottom reveal"><span>© WarihKarya · B2B Authority &amp; Resource Portal</span><span>Editorial preview · Vendor content not yet published</span></div>
   </footer>;
 }
 
@@ -99,7 +104,7 @@ function Layout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const elements = Array.from(document.querySelectorAll<HTMLElement>('.reveal'));
     if (!('IntersectionObserver' in window)) { elements.forEach((el) => el.classList.add('is-visible')); return; }
-    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => { if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); } }), { threshold: 0.12 });
+    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => { if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); } }), { threshold: 0.08, rootMargin: '0px 0px -7% 0px' });
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
@@ -115,7 +120,7 @@ function ArrowLink({ href, children, className = '' }: { href: string; children:
 }
 
 function SectionHead({ eyebrow, title, text, action }: { eyebrow: string; title: string; text?: string; action?: React.ReactNode }) {
-  return <div className="section-heading"><div><Eyebrow>{eyebrow}</Eyebrow><h2>{title}</h2></div>{text && <p>{text}</p>}{action}</div>;
+  return <div className="section-heading reveal"><div><Eyebrow>{eyebrow}</Eyebrow><h2>{title}</h2></div>{text && <p>{text}</p>}{action}</div>;
 }
 
 function HomePage() {
@@ -146,11 +151,11 @@ function HomePage() {
         <div className="panel-foot"><span>Evidence-led research</span><span className="mini-bars"><i /><i /><i /><i /></span></div>
         </div>
       </div>
-    </div></section>
+    </div><a className="scroll-cue" href="#resource-paths"><span>Scroll to explore</span><b aria-hidden="true">↓</b></a></section>
 
-    <section className="audience-strip"><div className="container audience-inner"><span className="audience-label">BUILT FOR DECISION MAKERS</span>{AUDIENCES.map((a) => <span key={a}>{a}</span>)}</div></section>
+    <section className="audience-strip reveal"><div className="container audience-inner"><span className="audience-label">BUILT FOR DECISION MAKERS</span>{AUDIENCES.map((a) => <span key={a}>{a}</span>)}</div></section>
 
-    <section className="section container">
+    <section className="section container" id="resource-paths">
       <SectionHead eyebrow="FOUR PATHS, ONE GOAL" title="Start from the question you are facing." text="Find the framework that helps you compare options, calculate cost, and organize next steps." />
       <div className="card-grid cols-4">{PILLARS.map((p, i) => <a className="card pillar-card reveal" href={p.path} key={p.path}>
         <div className="card-top"><span className="icon-box"><CustomIcon name={p.icon} /></span><span className="card-index">0{i + 1} / 04</span></div>
@@ -160,7 +165,7 @@ function HomePage() {
 
     <section className="section alt"><div className="container">
       <SectionHead eyebrow="SOFTWARE COMPARISONS" title="Software evaluation frameworks" text="Vendor-by-vendor comparisons are published only after sources and verification dates are recorded. Until then, use the framework for each category." action={<ArrowLink href="/software-reviews/">All software reviews</ArrowLink>} />
-      <div className="card-grid cols-3">{SOFTWARE_CATEGORIES.map((c) => <article className="card" key={c.slug}>
+      <div className="card-grid cols-3">{SOFTWARE_CATEGORIES.map((c) => <article className="card reveal" key={c.slug}>
         <span className="badge">{c.label}</span>
         <h3>{c.label} software: what to compare</h3>
         <p>{c.blurb}</p>
@@ -171,7 +176,7 @@ function HomePage() {
 
     <section className="section container">
       <SectionHead eyebrow="BUSINESS COST INTELLIGENCE" title="Understand cost before you commit." text="Cost and ROI guides, each paired with a calculator you can use right away." action={<ArrowLink href="/cost-guides/">All cost guides</ArrowLink>} />
-      <div className="card-grid cols-3">{COST_GUIDES.map((g) => <a className="card" href={g.path} key={g.path}><span className="badge">{g.label}</span><h3>{g.title}</h3><p>{g.summary}</p><span className="arrow-link">Read guide<span aria-hidden="true">→</span></span></a>)}</div>
+      <div className="card-grid cols-3">{COST_GUIDES.map((g) => <a className="card reveal" href={g.path} key={g.path}><span className="badge">{g.label}</span><h3>{g.title}</h3><p>{g.summary}</p><span className="arrow-link">Read guide<span aria-hidden="true">→</span></span></a>)}</div>
     </section>
 
     <section className="tools-band"><div className="container">
@@ -181,10 +186,10 @@ function HomePage() {
 
     <section className="section container">
       <SectionHead eyebrow="RESOURCES BY INDUSTRY" title="The right questions depend on how you work." action={<ArrowLink href="/industries/">All industries</ArrowLink>} />
-      <div className="card-grid cols-3">{INDUSTRIES.map((i, n) => <a className="card industry-card" href={i.path} key={i.path}><span className="card-index">0{n + 1}</span><h3>{i.title}</h3><p>{i.description}</p></a>)}</div>
+      <div className="card-grid cols-3">{INDUSTRIES.map((i, n) => <a className="card industry-card reveal" href={i.path} key={i.path}><span className="card-index">0{n + 1}</span><h3>{i.title}</h3><p>{i.description}</p></a>)}</div>
     </section>
 
-    <section className="section alt"><div className="container method-inner">
+    <section className="section alt"><div className="container method-inner reveal">
       <div><Eyebrow>RESEARCH METHODOLOGY</Eyebrow><h2>Know what we know, and what we do not yet.</h2>
         <p>We separate information published by vendors, verified facts, hands-on observation, and editorial judgment. Sources and check dates matter most where prices and features change.</p>
         <ArrowLink href="/methodology/">Read our methodology</ArrowLink></div>
@@ -193,7 +198,7 @@ function HomePage() {
 
     <section className="section container">
       <SectionHead eyebrow="LATEST RESOURCES" title="Latest frameworks and guides" text="Framework pages reviewed in December 2026. Each updated date will reflect a real re-check." />
-      <ul className="latest-list">{LATEST.map((l) => <li key={l.path}><span className="badge">{l.label}</span><a href={l.path}>{l.title}</a><span className="muted">Reviewed {LAST_REVIEWED}</span></li>)}</ul>
+      <ul className="latest-list">{LATEST.map((l) => <li className="reveal" key={l.path}><span className="badge">{l.label}</span><a href={l.path}>{l.title}</a><span className="muted">Reviewed {LAST_REVIEWED}</span></li>)}</ul>
     </section>
   </>;
 }
