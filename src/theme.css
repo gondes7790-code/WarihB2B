@@ -75,6 +75,16 @@ h2 { font-weight: 700; font-size: clamp(1.9rem, 4.4vw, 2.9rem); }
 .float-pill { display: flex; align-items: center; gap: 2px; padding: 6px; border-radius: 999px; background: #0b0b0d; box-shadow: 0 10px 30px rgba(10, 15, 28, .28); }
 .float-pill a, .float-pill button { flex: none; padding: 10px 9px; border: 0; border-radius: 999px; background: transparent; color: #d7dbe3; font-family: var(--font-head); font-size: .84rem; font-weight: 600; line-height: 1.2; white-space: nowrap; transition: color .15s, background-color .15s; }
 .float-pill a:hover, .float-pill button:hover { color: #fff; }
+.float-pill, .float-more { transition: background-color .35s ease, box-shadow .35s ease; }
+.float-pill a, .float-pill button { transition: color .35s ease, background-color .15s; }
+/* Pill flips to a light style when the page behind it is dark */
+.float-nav.is-on-dark .float-pill, .float-nav.is-on-dark .float-more { background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+.float-nav.is-on-dark .float-pill a, .float-nav.is-on-dark .float-pill button { color: #46506a; }
+.float-nav.is-on-dark .float-pill a:hover, .float-nav.is-on-dark .float-pill button:hover { color: var(--ink); }
+.float-nav.is-on-dark .float-pill .float-cta { background: var(--sky); color: var(--ink); }
+.float-nav.is-on-dark .float-pill .float-cta:hover { background: var(--ink); color: #fff; }
+.float-nav.is-on-dark .float-more a { color: #2a3446; }
+.float-nav.is-on-dark .float-more a:hover { background: var(--ice); color: var(--ink); }
 .float-pill .float-cta { margin: 0 2px; padding: 11px 14px; background: var(--sky); color: var(--ink); font-weight: 700; }
 .float-pill .float-cta:hover { background: #fff; color: var(--ink); }
 .float-more { position: absolute; right: 0; bottom: calc(100% + 10px); display: grid; min-width: 210px; padding: 8px; border-radius: 22px; background: #0b0b0d; box-shadow: 0 14px 34px rgba(10, 15, 28, .3); }

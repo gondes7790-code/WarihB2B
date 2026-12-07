@@ -267,15 +267,55 @@ function Header() {
   </>;
 }
 
+// Luminance (0-1) of the page background behind a point, read from the element stack under it.
+function luminanceAt(x: number, y: number, skip: Element | null): number | null {
+  const parse = (css: string) => (css.match(/rgba?\([^)]*\)/g) || []).map((c) => {
+    const n = c.replace(/rgba?\(|\)/g, '').split(/[ ,/]+/).filter(Boolean).map(Number);
+    return { r: n[0], g: n[1], b: n[2], a: n.length > 3 ? n[3] : 1 };
+  }).filter((c) => c.a > 0.5);
+  const lum = (c: { r: number; g: number; b: number }) => (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
+  for (const el of document.elementsFromPoint(x, y)) {
+    if (skip && skip.contains(el)) continue;
+    const st = getComputedStyle(el);
+    const colors = parse(st.backgroundColor);
+    if (colors.length) return lum(colors[0]);
+    const grad = parse(st.backgroundImage);
+    if (grad.length) return grad.reduce((sum, c) => sum + lum(c), 0) / grad.length;
+  }
+  return null;
+}
+
 function FloatNav() {
   const [more, setMore] = useState(false);
+  const [onDark, setOnDark] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    let frame = 0;
+    const sample = () => {
+      frame = 0;
+      const nav = navRef.current;
+      if (!nav) return;
+      const box = nav.getBoundingClientRect();
+      const l = luminanceAt(box.left + box.width / 2, box.top + box.height / 2, nav);
+      if (l !== null) setOnDark(l < 0.5);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(sample); };
+    sample();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    const timer = window.setInterval(schedule, 700);
+    return () => {
+      cancelAnimationFrame(frame); clearInterval(timer);
+      window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule);
+    };
+  }, []);
   useEffect(() => {
     if (!more) return;
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setMore(false); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [more]);
-  return <nav className="float-nav" aria-label="Main navigation">
+  return <nav className={`float-nav${onDark ? ' is-on-dark' : ''}`} ref={navRef} aria-label="Main navigation">
     {more && <div className="float-more" id="float-more">{MORE_LINKS.map((item) => <a key={item.path} href={item.path}>{item.label}</a>)}</div>}
     <div className="float-pill">
       <a href="/software-reviews/">Software</a>
