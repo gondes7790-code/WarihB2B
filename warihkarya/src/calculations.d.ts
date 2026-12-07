@@ -1,0 +1,12 @@
+export type ROIInput = { initialCost: number; monthlyBenefit: number; monthlyRecurring: number; months: number };
+export type ROIResult = { valid: boolean; totalBenefit: number; totalCost: number; net: number; roi: number | null; payback: number | null };
+export type TCOInput = { implementation: number; training: number; licensePerSeat: number; seats: number; monthlySupport: number; years: number };
+export type TCOResult = { valid: boolean; months: number; oneTime: number; recurring: number; total: number };
+export function calculateROI(input: ROIInput): ROIResult;
+export function calculateTCO(input: TCOInput): TCOResult;
+export type CostItem = { quantity: number; unitCost: number };
+export type ProjectCostResult = { valid: boolean; lines: number[]; subtotal: number; contingency: number; total: number };
+export type VendorCriterion = { weight: number; scores: number[] };
+export type VendorScoreResult = { valid: boolean; totals: number[]; weightSum: number };
+export function calculateProjectCost(input: { items: CostItem[]; contingencyPct: number }): ProjectCostResult;
+export function calculateVendorScores(input: { criteria: VendorCriterion[]; vendorCount: number }): VendorScoreResult;

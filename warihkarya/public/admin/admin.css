@@ -1,0 +1,13 @@
+:root{--navy:#0f172a;--slate:#334155;--ice:#f4f9fd;--powder:#e0f2fe;--cer:#0369a1;--border:#bae6fd;--bad:#b91c1c;--ok:#166534}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 Inter,system-ui,sans-serif;color:var(--slate);background:#fff}
+.bar{display:flex;gap:16px;align-items:center;padding:10px 20px;background:var(--navy);color:#fff;flex-wrap:wrap}.bar nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.bar a{color:#cbd5e1;padding:6px 10px;border-radius:8px;text-decoration:none}.bar a[aria-current=page]{background:var(--cer);color:#fff}#who{font-size:13px;color:#94a3b8}
+main{max-width:1000px;margin:0 auto;padding:20px}h1{color:var(--navy);font-size:22px;margin:0 0 12px}h2{color:var(--navy);font-size:17px;margin:24px 0 8px}
+#msg{min-height:0}#msg p{margin:0;padding:10px 20px;background:var(--powder);color:var(--navy)}#msg p.bad{background:#fee2e2;color:var(--bad)}
+table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--ice)}
+label{display:block;font-weight:600;margin:10px 0 2px;color:var(--navy)}input,select,textarea{width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:8px;font:inherit}
+textarea{min-height:160px;font-family:ui-monospace,monospace}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+button,.btn{background:var(--cer);color:#fff;border:0;border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:#fff;color:var(--cer);border:1px solid var(--cer)}button.danger{background:var(--bad)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--powder);font-size:12px}.tag.published{background:#dcfce7;color:var(--ok)}.muted{color:#64748b;font-size:13px}
+fieldset{border:1px solid var(--border);border-radius:10px;margin:12px 0;padding:10px 14px}legend{font-weight:600;color:var(--navy)}

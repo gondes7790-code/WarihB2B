@@ -1,0 +1,51 @@
+{
+  // WarihKarya Worker. Separate from RUtusDev: own name, own D1 database, own secrets, own domain.
+  // Admin login is Cloudflare Access (docs/DECISIONS.md, ADR-001). Run `pnpm check:release` before any deploy.
+  "name": "warihkarya",
+  "main": "worker/entry.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/preview/*", "/software-reviews/*", "/cost-guides/*", "/templates-tools/*", "/industries/*", "/vendors/*", "/compare/*", "/admin/*", "/media/*", "/vendors", "/compare", "/sitemap.xml", "/robots.txt"]
+  },
+  // Environments do not inherit bindings or vars: production is this top level, staging is repeated in full below.
+  "routes": [{ "pattern": "warihkarya.com", "custom_domain": true }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "warihkarya", "database_id": "REPLACE_WITH_WARIHKARYA_D1_ID", "migrations_dir": "migrations" }
+  ],
+  // R2 bucket for uploaded images (create it first: `wrangler r2 bucket create warihkarya-media`). Files are served only through the Worker at /media/*.
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "warihkarya-media" }],
+  // Close the unauthenticated side doors so every admin request must come through the Access-protected domain.
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "vars": {
+    "SITE_ORIGIN": "https://warihkarya.com",
+    "CSP_REPORT_ONLY": "0",
+    // Zero Trust -> Settings -> Custom Pages shows the team domain; the AUD tag is on the Access application. Neither is a secret.
+    "ACCESS_TEAM_DOMAIN": "REPLACE_WITH_TEAM.cloudflareaccess.com",
+    "ACCESS_AUD": "REPLACE_WITH_ACCESS_APPLICATION_AUD_TAG"
+  },
+  // Secret (not in this file): ADMIN_EMAIL. Set per environment with `wrangler secret put ADMIN_EMAIL [--env staging]`.
+  "env": {
+    "staging": {
+      "name": "warihkarya-staging",
+      "routes": [{ "pattern": "staging.warihkarya.com", "custom_domain": true }],
+      "workers_dev": false,
+      "preview_urls": false,
+      "d1_databases": [
+        { "binding": "DB", "database_name": "warihkarya-staging", "database_id": "REPLACE_WITH_STAGING_D1_ID", "migrations_dir": "migrations" }
+      ],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "warihkarya-media-staging" }],
+      "vars": {
+        "SITE_ORIGIN": "https://staging.warihkarya.com",
+        "CSP_REPORT_ONLY": "0",
+        "ACCESS_TEAM_DOMAIN": "REPLACE_WITH_TEAM.cloudflareaccess.com",
+        "ACCESS_AUD": "REPLACE_WITH_STAGING_ACCESS_AUD_TAG"
+      }
+    }
+  }
+}

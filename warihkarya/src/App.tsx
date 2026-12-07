@@ -1,0 +1,482 @@
+import { useEffect, useMemo, useState } from 'react';
+import type * as React from 'react';
+import { calculateProjectCost, calculateROI, calculateTCO, calculateVendorScores } from './calculations.js';
+import {
+  AUDIENCES, CHECKLIST_ITEMS, COST_GUIDES, INDUSTRIES, LAST_REVIEWED, LATEST, PAGES, PILLARS,
+  SOFTWARE_CATEGORIES, TOOLS, normalizePath, pageFor, type PageData,
+} from './data';
+import './styles.css';
+
+type AppProps = { pathname: string };
+
+const CURRENCIES = ['USD', 'EUR', 'GBP', 'SGD', 'AUD', 'IDR'] as const;
+type Currency = typeof CURRENCIES[number];
+
+const money = (value: number, currency: Currency) => new Intl.NumberFormat('en-US', {
+  style: 'currency', currency, maximumFractionDigits: 0,
+}).format(Number.isFinite(value) ? value : 0);
+const compact = (value: number) => new Intl.NumberFormat('en-US', {
+  maximumFractionDigits: 1,
+}).format(Number.isFinite(value) ? value : 0);
+const slugify = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+function Brand() {
+  return <a className="brand" href="/" aria-label="WarihKarya, home">
+    <span className="brand-mark" aria-hidden="true">W</span>
+    <span>WarihKarya<span className="brand-dot">.</span></span>
+  </a>;
+}
+
+function SearchForm({ id, className = '', value, onChange }: { id: string; className?: string; value?: string; onChange?: (value: string) => void }) {
+  return <form className={`search-form ${className}`} action="/search/" method="get" role="search">
+    <label className="sr-only" htmlFor={id}>Search business resources</label>
+    <span className="search-icon" aria-hidden="true">⌕</span>
+    <input id={id} name="q" type="search" placeholder="Search software, cost guides, or business tools..." value={value} onChange={onChange ? (event) => onChange(event.currentTarget.value) : undefined} />
+    <button type="submit">Search</button>
+  </form>;
+}
+
+const NAV = [
+  { label: 'Software Reviews', path: '/software-reviews/' },
+  { label: 'Cost Guides', path: '/cost-guides/' },
+  { label: 'Templates & Tools', path: '/templates-tools/' },
+  { label: 'Industries', path: '/industries/' },
+];
+
+function Header() {
+  return <>
+    <a className="skip-link" href="#main">Skip to main content</a>
+    <header className="site-header">
+      <div className="header-inner">
+        <Brand />
+        <nav className="desktop-nav" aria-label="Main navigation">{NAV.map((item) => <a key={item.path} href={item.path}>{item.label}</a>)}</nav>
+        <div className="header-actions">
+          <a className="header-search" href="/search/"><span aria-hidden="true">⌕</span><span>Search</span></a>
+          <a className="button-primary" href="/templates-tools/">Business Calculators</a>
+        </div>
+        <a className="mobile-search-link" href="/search/" aria-label="Search"><span aria-hidden="true">⌕</span></a>
+      </div>
+      <div className="mobile-bar">
+        <SearchForm id="query-mobile" className="mobile-search" />
+        <nav className="mobile-cats" aria-label="Categories">{NAV.map((item) => <a key={item.path} href={item.path}>{item.label}</a>)}</nav>
+      </div>
+    </header>
+  </>;
+}
+
+function Footer() {
+  return <footer className="site-footer">
+    <div className="footer-main">
+      <div className="footer-about"><Brand /><p>Independent business research and practical tools for teams that want to decide with clearer information.</p></div>
+      <div className="footer-column"><b>Explore</b>{NAV.map((item) => <a key={item.path} href={item.path}>{item.label}</a>)}</div>
+      <div className="footer-column"><b>Method</b><a href="/methodology/">Methodology</a><a href="/editorial-policy/">Editorial Policy</a><a href="/affiliate-disclosure/">Affiliate Disclosure</a></div>
+      <div className="footer-column"><b>About</b><a href="/about/">About</a><a href="/privacy-policy/">Privacy Policy</a><a href="/contact/">Contact</a></div>
+    </div>
+    <div className="footer-bottom"><span>© WarihKarya · B2B Authority &amp; Resource Portal</span><span>Editorial preview · Vendor content not yet published</span></div>
+  </footer>;
+}
+
+function Layout({ children }: { children: React.ReactNode }) {
+  return <><Header /><main id="main">{children}</main><Footer /></>;
+}
+
+function Eyebrow({ children, light = false }: { children: React.ReactNode; light?: boolean }) {
+  return <div className={`eyebrow ${light ? 'eyebrow-light' : ''}`}>{children}</div>;
+}
+
+function ArrowLink({ href, children, className = '' }: { href: string; children: React.ReactNode; className?: string }) {
+  return <a className={`arrow-link ${className}`} href={href}>{children}<span aria-hidden="true">→</span></a>;
+}
+
+function SectionHead({ eyebrow, title, text, action }: { eyebrow: string; title: string; text?: string; action?: React.ReactNode }) {
+  return <div className="section-heading"><div><Eyebrow>{eyebrow}</Eyebrow><h2>{title}</h2></div>{text && <p>{text}</p>}{action}</div>;
+}
+
+function HomePage() {
+  return <>
+    <section className="hero-wrap"><div className="hero container">
+      <div className="hero-copy">
+        <Eyebrow>BUSINESS RESOURCE &amp; INTELLIGENCE</Eyebrow>
+        <h1>Make Better Business Decisions with Better Information.</h1>
+        <p className="hero-lead">Software guides, cost analysis, evaluation frameworks, and practical tools to help companies make better-informed decisions.</p>
+        <SearchForm id="query-hero" className="hero-search" />
+        <div className="hero-buttons">
+          <a className="button-primary" href="/templates-tools/">Explore Resources</a>
+          <a className="button-secondary" href="/templates-tools/roi-calculator/">Business Calculators</a>
+        </div>
+        <div className="hero-links"><a href="/software-reviews/">Software Reviews</a><a href="/cost-guides/">Cost Guides</a><a href="/templates-tools/">Business Tools</a></div>
+      </div>
+      <div className="hero-panel" aria-label="Decision brief">
+        <span className="panel-label">DECISION BRIEF</span>
+        <h2>Better choices start with better questions.</h2>
+        <ol>
+          <li><b>1</b><span>Scope and context</span></li>
+          <li><b>2</b><span>Cost and benefit assumptions</span></li>
+          <li><b>3</b><span>Sources and limits of evaluation</span></li>
+        </ol>
+        <p>No ratings, vendor prices, or test claims without a source and a verification date.</p>
+      </div>
+    </div></section>
+
+    <section className="audience-strip"><div className="container audience-inner"><span className="audience-label">BUILT FOR DECISION MAKERS</span>{AUDIENCES.map((a) => <span key={a}>{a}</span>)}</div></section>
+
+    <section className="section container">
+      <SectionHead eyebrow="FOUR PATHS, ONE GOAL" title="Start from the question you are facing." text="Find the framework that helps you compare options, calculate cost, and organize next steps." />
+      <div className="card-grid cols-4">{PILLARS.map((p, i) => <a className="card pillar-card" href={p.path} key={p.path}>
+        <div className="card-top"><span className="icon-box">{p.icon}</span><span className="card-index">0{i + 1} / 04</span></div>
+        <h3>{p.label}</h3><p>{p.detail}</p>
+      </a>)}</div>
+    </section>
+
+    <section className="section alt"><div className="container">
+      <SectionHead eyebrow="SOFTWARE COMPARISONS" title="Software evaluation frameworks" text="Vendor-by-vendor comparisons are published only after sources and verification dates are recorded. Until then, use the framework for each category." action={<ArrowLink href="/software-reviews/">All software reviews</ArrowLink>} />
+      <div className="card-grid cols-3">{SOFTWARE_CATEGORIES.map((c) => <article className="card" key={c.slug}>
+        <span className="badge">{c.label}</span>
+        <h3>{c.label} software: what to compare</h3>
+        <p>{c.blurb}</p>
+        <div className="card-meta"><span>Framework · no vendor claims</span><span>Reviewed {LAST_REVIEWED}</span></div>
+        <ArrowLink href={c.path}>Read framework</ArrowLink>
+      </article>)}</div>
+    </div></section>
+
+    <section className="section container">
+      <SectionHead eyebrow="BUSINESS COST INTELLIGENCE" title="Understand cost before you commit." text="Cost and ROI guides, each paired with a calculator you can use right away." action={<ArrowLink href="/cost-guides/">All cost guides</ArrowLink>} />
+      <div className="card-grid cols-3">{COST_GUIDES.map((g) => <a className="card" href={g.path} key={g.path}><span className="badge">{g.label}</span><h3>{g.title}</h3><p>{g.summary}</p><span className="arrow-link">Read guide<span aria-hidden="true">→</span></span></a>)}</div>
+    </section>
+
+    <section className="tools-band"><div className="container">
+      <SectionHead eyebrow="FREE BUSINESS TOOLS" title="Test your assumptions. Keep your data private." text="Calculators run in your browser with no login. See the formula, change the horizon, and print results for internal discussion." />
+      <div className="card-grid cols-3">{TOOLS.map((t) => <a className="card dark-card" href={t.path} key={t.path}><span className="badge">{t.label}</span><h3>{t.title}</h3><p>{t.summary}</p><span className="arrow-link">Open<span aria-hidden="true">→</span></span></a>)}</div>
+    </div></section>
+
+    <section className="section container">
+      <SectionHead eyebrow="RESOURCES BY INDUSTRY" title="The right questions depend on how you work." action={<ArrowLink href="/industries/">All industries</ArrowLink>} />
+      <div className="card-grid cols-3">{INDUSTRIES.map((i, n) => <a className="card industry-card" href={i.path} key={i.path}><span className="card-index">0{n + 1}</span><h3>{i.title}</h3><p>{i.description}</p></a>)}</div>
+    </section>
+
+    <section className="section alt"><div className="container method-inner">
+      <div><Eyebrow>RESEARCH METHODOLOGY</Eyebrow><h2>Know what we know, and what we do not yet.</h2>
+        <p>We separate information published by vendors, verified facts, hands-on observation, and editorial judgment. Sources and check dates matter most where prices and features change.</p>
+        <ArrowLink href="/methodology/">Read our methodology</ArrowLink></div>
+      <ul className="method-list"><li><b>01</b>Traceable sources</li><li><b>02</b>Stated assumptions</li><li><b>03</b>Visible limits of evaluation</li><li><b>04</b>Clear disclosure</li></ul>
+    </div></section>
+
+    <section className="section container">
+      <SectionHead eyebrow="LATEST RESOURCES" title="Latest frameworks and guides" text="Framework pages reviewed in December 2026. Each updated date will reflect a real re-check." />
+      <ul className="latest-list">{LATEST.map((l) => <li key={l.path}><span className="badge">{l.label}</span><a href={l.path}>{l.title}</a><span className="muted">Reviewed {LAST_REVIEWED}</span></li>)}</ul>
+    </section>
+  </>;
+}
+
+function Breadcrumbs({ page }: { page: PageData }) {
+  return <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a>
+    {page.parent && <><span aria-hidden="true">/</span><a href={page.parent.path}>{page.parent.label}</a></>}
+    <span aria-hidden="true">/</span><span aria-current="page">{page.parent ? page.heading : page.eyebrow}</span></nav>;
+}
+
+function PageIntro({ page, compact: isCompact = false }: { page: PageData; compact?: boolean }) {
+  return <section className="page-intro"><div className="container"><Breadcrumbs page={page} />
+    <Eyebrow>{page.eyebrow}</Eyebrow><h1>{page.heading}</h1>
+    {!isCompact && <p className="page-lead">{page.intro}</p>}
+  </div></section>;
+}
+
+function PillarPage({ page }: { page: PageData }) {
+  const isIndustries = page.path === '/industries/';
+  return <>
+    <PageIntro page={page} />
+    <section className="container page-content">
+      <div className="content-columns">
+        <div>
+          {page.bullets && <ul className="check-list">{page.bullets.map((item) => <li key={item}><span aria-hidden="true">✓</span>{item}</li>)}</ul>}
+          {page.blocks && <div className="block-grid">{page.blocks.map((b) => <article key={b.heading}><h3>{b.heading}</h3><p>{b.body}</p></article>)}</div>}
+        </div>
+        <aside className="sidebar-card"><span className="sidebar-label">GETTING STARTED</span><b>Start from needs, not vendors.</b><p>Write down the process you want to improve, who is affected, and the implementation limits.</p><ArrowLink href="/templates-tools/procurement-checklist/">Open the procurement checklist</ArrowLink></aside>
+      </div>
+      {isIndustries && <div className="card-grid cols-3 spaced">{INDUSTRIES.map((i, n) => <a className="card industry-card" href={i.path} key={i.path}><span className="card-index">0{n + 1}</span><h3>{i.title}</h3><p>{i.description}</p></a>)}</div>}
+      {page.path === '/templates-tools/' && <div className="card-grid cols-3 spaced">{TOOLS.map((t) => <a className="card" href={t.path} key={t.path}><span className="badge">{t.label}</span><h3>{t.title}</h3><p>{t.summary}</p><span className="arrow-link">Open<span aria-hidden="true">→</span></span></a>)}</div>}
+      {page.path === '/software-reviews/' && <div className="card-grid cols-3 spaced">{SOFTWARE_CATEGORIES.map((c) => <a className="card" href={c.path} key={c.path}><span className="badge">{c.label}</span><h3>{c.label} framework</h3><p>{c.blurb}</p><span className="arrow-link">Read framework<span aria-hidden="true">→</span></span></a>)}</div>}
+      {page.path === '/cost-guides/' && <div className="card-grid cols-3 spaced">{COST_GUIDES.map((g) => <a className="card" href={g.path} key={g.path}><span className="badge">{g.label}</span><h3>{g.title}</h3><p>{g.summary}</p><span className="arrow-link">Read guide<span aria-hidden="true">→</span></span></a>)}</div>}
+    </section>
+  </>;
+}
+
+function readingMinutes(page: PageData) {
+  const text = [page.intro, ...(page.bullets || []), ...(page.blocks || []).map((b) => b.body), ...(page.faq || []).map((f) => f.a)].join(' ');
+  return Math.max(2, Math.ceil(text.split(/\s+/).length / 200));
+}
+
+function TopicPage({ page }: { page: PageData }) {
+  const toc: { id: string; label: string }[] = [{ id: 'summary', label: 'Executive summary' }];
+  if (page.table) toc.push({ id: 'comparison', label: page.table.caption });
+  if (page.bullets) toc.push({ id: 'checklist', label: 'What to confirm' });
+  (page.blocks || []).forEach((b) => toc.push({ id: slugify(b.heading), label: b.heading }));
+  toc.push({ id: 'methodology', label: 'Methodology' });
+  if (page.faq) toc.push({ id: 'faq', label: 'FAQ' });
+  const isSoftware = page.path.startsWith('/software-reviews/');
+  return <>
+    <section className="page-intro"><div className="container article-head">
+      <Breadcrumbs page={page} />
+      <h1>{page.heading}</h1>
+      <p className="byline">WarihKarya Editorial Team · Reviewed {LAST_REVIEWED} · {readingMinutes(page)} min read</p>
+    </div></section>
+    <section className="container article-layout">
+      <article className="article-content">
+        <section id="summary" className="summary-box"><h2>Executive summary</h2><p>{page.intro}</p></section>
+        <figure className="featured-figure" aria-label="Framework overview">
+          <div className="flow"><span>Needs</span><i aria-hidden="true">→</i><span>Evidence</span><i aria-hidden="true">→</i><span>Decision</span></div>
+          <figcaption>{isSoftware ? 'Evaluation framework: from needs to a documented decision.' : 'Cost framework: from assumptions to a reviewable estimate.'}</figcaption>
+        </figure>
+        {page.table && <section id="comparison"><h2>{page.table.caption}</h2>
+          <div className="table-wrap" tabIndex={0} role="region" aria-label={page.table.caption}><table>
+            <thead><tr>{page.table.head.map((h) => <th scope="col" key={h}>{h}</th>)}</tr></thead>
+            <tbody>{page.table.rows.map((r) => <tr key={r[0]}>{r.map((cell, i) => i === 0 ? <th scope="row" key={cell}>{cell}</th> : <td key={cell}>{cell}</td>)}</tr>)}</tbody>
+          </table></div></section>}
+        {page.bullets && <section id="checklist"><h2>What to confirm</h2><ul className="check-list">{page.bullets.map((item) => <li key={item}><span aria-hidden="true">✓</span>{item}</li>)}</ul></section>}
+        {page.blocks?.map((b) => <section id={slugify(b.heading)} key={b.heading}><h2>{b.heading}</h2><p>{b.body}</p></section>)}
+        <section id="methodology"><h2>Methodology</h2><p>This page is an editorial framework. It separates vendor-published information, verified facts, hands-on observations, and editorial judgment, and it does not claim any testing. Read the full <a href="/methodology/">research methodology</a> and <a href="/editorial-policy/">editorial policy</a>.</p></section>
+        {page.faq && <section id="faq"><h2>Frequently asked questions</h2>{page.faq.map((f) => <details className="faq-item" key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>}
+        <div className="article-disclosure"><b>Affiliate disclosure</b><p>This page contains no affiliate links and states no prices, rankings, or test results for specific products. See the <a href="/affiliate-disclosure/">affiliate disclosure</a>.</p></div>
+      </article>
+      <aside className="article-aside">
+        <nav className="toc" aria-label="On this page"><span className="sidebar-label">ON THIS PAGE</span>{toc.map((t) => <a key={t.id} href={`#${t.id}`}>{t.label}</a>)}</nav>
+        <div className="related-card"><span className="sidebar-label">RELATED RESOURCE</span><b>Calculate your software ROI</b><p>Test your own cost and benefit assumptions in your browser.</p><a className="button-primary" href="/templates-tools/roi-calculator/">Open ROI calculator</a></div>
+      </aside>
+    </section>
+  </>;
+}
+
+function IndustryPage({ page }: { page: PageData }) {
+  return <><PageIntro page={page} /><section className="container page-content">
+    <h2 className="plain-h2">Which process should you look at first?</h2>
+    <p className="section-description">Use these areas as discussion prompts. Match them to how your organization actually operates.</p>
+    {page.bullets && <div className="card-grid cols-3">{page.bullets.map((bullet, i) => <article className="card" key={bullet}><span className="card-index">0{i + 1}</span><h3>{bullet}</h3><p>Write down the process owner, the information needed, and how success will be judged.</p></article>)}</div>}
+    {page.blocks && <div className="block-grid spaced">{page.blocks.map((b) => <article key={b.heading}><h3>{b.heading}</h3><p>{b.body}</p></article>)}</div>}
+    <div className="next-step"><h2>Combine your needs with an evaluation process.</h2><a className="button-primary" href="/templates-tools/procurement-checklist/">Open the procurement checklist</a></div>
+  </section></>;
+}
+
+function PolicyPage({ page }: { page: PageData }) {
+  return <><PageIntro page={page} /><section className="container policy-layout">
+    <nav className="toc" aria-label="On this page"><span className="sidebar-label">ON THIS PAGE</span>{page.blocks?.map((b, i) => <a href={`#policy-${i}`} key={b.heading}>{b.heading}</a>)}</nav>
+    <article className="policy-content">{page.blocks?.map((b, i) => <section id={`policy-${i}`} key={b.heading}><h2>{b.heading}</h2><p>{b.body}</p></section>)}
+      <div className="article-disclosure"><b>Preview notice</b><p>This policy page is preview product material. Review it and add the owner, jurisdiction, and operating details that apply before publication.</p></div>
+    </article>
+  </section></>;
+}
+
+function Field({ label, help, value, onChange, prefix, min = 0, max = 1_000_000_000_000, step = 1000 }: { label: string; help?: string; value: number; onChange: (value: number) => void; prefix?: string; min?: number; max?: number; step?: number }) {
+  const id = `f-${slugify(label)}`;
+  return <div className="field"><label htmlFor={id}>{label}</label>{help && <small>{help}</small>}<div className="input-wrap">{prefix && <span>{prefix}</span>}<input id={id} type="number" min={min} max={max} step={step} value={value} onChange={(event) => onChange(event.currentTarget.value === '' ? 0 : Number(event.currentTarget.value))} inputMode="decimal" /></div></div>;
+}
+
+function PeriodField({ label, value, suffix, max, onChange }: { label: string; value: number; suffix: string; max: number; onChange: (v: number) => void }) {
+  const id = `f-${slugify(label)}`;
+  return <div className="field"><label htmlFor={id}>{label}</label><small>Enter a whole number from 1 to {max}.</small><div className="input-wrap"><input id={id} type="number" min={1} max={max} step={1} value={value} onChange={(event) => onChange(event.currentTarget.value === '' ? 0 : Number(event.currentTarget.value))} inputMode="numeric" /><span>{suffix}</span></div></div>;
+}
+
+function CurrencySelect({ value, onChange }: { value: Currency; onChange: (c: Currency) => void }) {
+  return <div className="field currency-field"><label htmlFor="f-currency">Display currency</label><small>Used for labels only; no conversion is applied.</small>
+    <div className="input-wrap"><select id="f-currency" value={value} onChange={(e) => onChange(e.currentTarget.value as Currency)}>{CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div></div>;
+}
+
+function CalculatorShell({ page, children, formula, example }: { page: PageData; children: React.ReactNode; formula: string; example: string }) {
+  return <><PageIntro page={page} /><section className="container calculator-section"><div className="calculator-grid"><div>{children}</div>
+    <aside className="calculator-aside">
+      <div className="info-card"><span className="sidebar-label">FORMULA USED</span><p>{formula}</p></div>
+      <div className="info-card"><span className="sidebar-label">WORKED EXAMPLE</span><p>{example}</p><small>Illustrative numbers to explain the formula; not a benchmark, forecast, or quotation.</small></div>
+      <div className="privacy-chip">Calculations run in your browser.</div>
+      <button type="button" className="button-secondary" onClick={() => window.print()}>Print summary</button>
+    </aside></div>
+    <p className="disclaimer">Results depend on your inputs and assumptions. These simple formulas ignore tax, risk, the time value of money, and changing cash flows. Not financial advice.</p>
+  </section></>;
+}
+
+function ROICalculator({ page }: { page: PageData }) {
+  const [currency, setCurrency] = useState<Currency>('USD');
+  const [upfront, setUpfront] = useState(0);
+  const [benefit, setBenefit] = useState(0);
+  const [recurring, setRecurring] = useState(0);
+  const [months, setMonths] = useState(12);
+  const r = calculateROI({ initialCost: upfront, monthlyBenefit: benefit, monthlyRecurring: recurring, months });
+  return <CalculatorShell page={page}
+    formula="Net benefit = (monthly benefit × months) − (upfront cost + recurring cost × months). Simple ROI = net benefit ÷ total cost × 100%. Payback = upfront cost ÷ (monthly benefit − recurring cost), only when that monthly difference is positive."
+    example="Upfront cost 100,000; benefit 20,000 per month; recurring cost 5,000 per month; 12 months → net benefit 80,000, simple ROI 50%, payback 6.7 months.">
+    <div className="calculator-title"><h2>Enter your investment assumptions.</h2><p>Use values someone can explain and source.</p></div>
+    <div className="field-grid">
+      <CurrencySelect value={currency} onChange={setCurrency} />
+      <PeriodField label="Time horizon" value={months} suffix="months" max={120} onChange={setMonths} />
+      <Field label="Upfront cost" help="One-time implementation or investment." value={upfront} onChange={setUpfront} prefix={currency} />
+      <Field label="Benefit per month" help="Savings or benefit you assume." value={benefit} onChange={setBenefit} prefix={currency} />
+      <Field label="Recurring cost per month" help="Subscription, support, or operations." value={recurring} onChange={setRecurring} prefix={currency} />
+    </div>
+    {!r.valid && <p className="form-error" role="alert">Check your input: money values must be 0 to 1 trillion; the horizon must be 1 to 120 months.</p>}
+    <div className="results-panel" aria-live="polite">
+      <div className="result-top"><span>ESTIMATED RESULT · {months} MONTHS</span><b>{r.valid ? money(r.net, currency) : 'Check input'}</b><small>Net benefit after costs</small></div>
+      <div className="result-metrics">
+        <div><span>Simple ROI</span><b>{r.valid ? (r.roi === null ? 'Cannot be calculated' : `${compact(r.roi)}%`) : '—'}</b></div>
+        <div><span>Simple payback</span><b>{r.valid ? (r.payback === null ? 'Not reached' : `${compact(r.payback)} months`) : '—'}</b></div>
+        <div><span>Total cost</span><b>{r.valid ? money(r.totalCost, currency) : '—'}</b></div>
+      </div>
+      <div className="result-foot">Figures are estimates from your input; not research results or guarantees.</div>
+    </div>
+  </CalculatorShell>;
+}
+
+function TCOCalculator({ page }: { page: PageData }) {
+  const [currency, setCurrency] = useState<Currency>('USD');
+  const [implementation, setImplementation] = useState(0);
+  const [training, setTraining] = useState(0);
+  const [license, setLicense] = useState(0);
+  const [seats, setSeats] = useState(1);
+  const [support, setSupport] = useState(0);
+  const [years, setYears] = useState(3);
+  const r = calculateTCO({ implementation, training, licensePerSeat: license, seats, monthlySupport: support, years });
+  return <CalculatorShell page={page}
+    formula="Upfront cost = implementation + training. Recurring cost = (monthly license per user × users + monthly support) × (years × 12). Simple TCO = upfront cost + recurring cost."
+    example="Implementation 50,000; training 10,000; license 500 per user per month for 10 users; support 1,000 per month; 3 years → upfront 60,000 + recurring 216,000 = TCO 276,000.">
+    <div className="calculator-title"><h2>Map costs over your chosen period.</h2><p>Enter components with the same scope and currency basis.</p></div>
+    <div className="field-grid">
+      <CurrencySelect value={currency} onChange={setCurrency} />
+      <PeriodField label="Time horizon" value={years} suffix="years" max={10} onChange={setYears} />
+      <Field label="Implementation" help="One-time project cost." value={implementation} onChange={setImplementation} prefix={currency} />
+      <Field label="Training" help="One-time training cost." value={training} onChange={setTraining} prefix={currency} />
+      <Field label="License per user per month" value={license} onChange={setLicense} prefix={currency} step={10} />
+      <PeriodField label="Number of users" value={seats} suffix="users" max={100000} onChange={setSeats} />
+      <Field label="Support per month" help="Recurring support or maintenance." value={support} onChange={setSupport} prefix={currency} />
+    </div>
+    {!r.valid && <p className="form-error" role="alert">Check your input: costs 0 to 1 trillion, users 1 to 100,000, duration 1 to 10 years, and the projected total must stay within the safe calculation range.</p>}
+    <div className="results-panel" aria-live="polite">
+      <div className="result-top"><span>TOTAL COST OF OWNERSHIP · {years} YEARS</span><b>{r.valid ? money(r.total, currency) : 'Check input'}</b><small>Estimated total over the chosen horizon</small></div>
+      <div className="tco-bar" role="img" aria-label="Share of upfront cost in total"><i style={{ width: `${r.valid && r.total > 0 ? (r.oneTime / r.total) * 100 : 0}%` }} /></div>
+      <div className="result-metrics">
+        <div><span>Upfront cost</span><b>{r.valid ? money(r.oneTime, currency) : '—'}</b></div>
+        <div><span>Recurring cost</span><b>{r.valid ? money(r.recurring, currency) : '—'}</b></div>
+        <div><span>Horizon</span><b>{r.valid ? `${r.months} months` : '—'}</b></div>
+      </div>
+      <div className="result-foot">Excludes any cost you did not enter. Review assumptions before comparing.</div>
+    </div>
+  </CalculatorShell>;
+}
+
+type CostRow = { id: number; label: string; unit: string; quantity: number; unitCost: number };
+
+function ProjectCostEstimator({ page }: { page: PageData }) {
+  const [currency, setCurrency] = useState<Currency>('USD');
+  const [rows, setRows] = useState<CostRow[]>([{ id: 1, label: 'Component 1', unit: 'unit', quantity: 1, unitCost: 0 }]);
+  const [nextId, setNextId] = useState(2);
+  const [contingency, setContingency] = useState(10);
+  const update = (id: number, patch: Partial<CostRow>) => setRows((rs) => rs.map((r) => r.id === id ? { ...r, ...patch } : r));
+  const r = calculateProjectCost({ items: rows.map(({ quantity, unitCost }) => ({ quantity, unitCost })), contingencyPct: contingency });
+  const num = (v: string) => v === '' ? 0 : Number(v);
+  return <CalculatorShell page={page}
+    formula="Line total = quantity × unit cost. Subtotal = sum of line totals. Contingency = subtotal × contingency %. Total = subtotal + contingency. Every amount is rounded to 2 decimals."
+    example="Line 1: 10 × 1,500 = 15,000. Line 2: 2.5 × 4,000 = 10,000. Subtotal 25,000; 10% contingency 2,500; total 27,500.">
+    <div className="calculator-title"><h2>List the cost components.</h2><p>Use one unit per line (hours, licenses, months) and record where each unit cost came from.</p></div>
+    <div className="field-grid"><CurrencySelect value={currency} onChange={setCurrency} />
+      <div className="field"><label htmlFor="f-contingency">Contingency (%)</label><small>An assumption, not a fixed cost. 0 to 100.</small><div className="input-wrap"><input id="f-contingency" type="number" min={0} max={100} step={1} value={contingency} onChange={(e) => setContingency(num(e.currentTarget.value))} /><span>%</span></div></div></div>
+    <div className="row-table" role="group" aria-label="Cost lines">{rows.map((row, i) => <div className="row-line" key={row.id}>
+      <div className="field"><label htmlFor={`c-l-${row.id}`}>Component {i + 1}</label><div className="input-wrap"><input id={`c-l-${row.id}`} type="text" maxLength={80} value={row.label} onChange={(e) => update(row.id, { label: e.currentTarget.value })} /></div></div>
+      <div className="field"><label htmlFor={`c-u-${row.id}`}>Unit</label><div className="input-wrap"><input id={`c-u-${row.id}`} type="text" maxLength={20} value={row.unit} onChange={(e) => update(row.id, { unit: e.currentTarget.value })} /></div></div>
+      <div className="field"><label htmlFor={`c-q-${row.id}`}>Quantity</label><div className="input-wrap"><input id={`c-q-${row.id}`} type="number" min={0} step="any" value={row.quantity} onChange={(e) => update(row.id, { quantity: num(e.currentTarget.value) })} /></div></div>
+      <div className="field"><label htmlFor={`c-c-${row.id}`}>Unit cost</label><div className="input-wrap"><span>{currency}</span><input id={`c-c-${row.id}`} type="number" min={0} step="any" value={row.unitCost} onChange={(e) => update(row.id, { unitCost: num(e.currentTarget.value) })} /></div></div>
+      <div className="line-total"><span>Line total</span><b>{r.valid ? money(r.lines[i], currency) : '—'}</b></div>
+      <button type="button" className="button-secondary remove-btn" disabled={rows.length === 1} aria-label={`Remove component ${i + 1}`} onClick={() => setRows((rs) => rs.filter((x) => x.id !== row.id))}>Remove</button>
+    </div>)}</div>
+    <button type="button" className="button-secondary" disabled={rows.length >= 50} onClick={() => { setRows((rs) => [...rs, { id: nextId, label: `Component ${rs.length + 1}`, unit: 'unit', quantity: 1, unitCost: 0 }]); setNextId(nextId + 1); }}>Add component</button>
+    {!r.valid && <p className="form-error" role="alert">Check your input: 1 to 50 lines, quantities 0 to 1 billion, unit costs 0 to 1 trillion, contingency 0 to 100%.</p>}
+    <div className="results-panel" aria-live="polite">
+      <div className="result-top"><span>ESTIMATED PROJECT BUDGET</span><b>{r.valid ? money(r.total, currency) : 'Check input'}</b><small>Subtotal plus contingency</small></div>
+      <div className="result-metrics"><div><span>Subtotal</span><b>{r.valid ? money(r.subtotal, currency) : '—'}</b></div><div><span>Contingency ({compact(contingency)}%)</span><b>{r.valid ? money(r.contingency, currency) : '—'}</b></div><div><span>Lines</span><b>{rows.length}</b></div></div>
+      <div className="result-foot">Estimate from your own inputs; not a quotation or market benchmark.</div>
+    </div>
+  </CalculatorShell>;
+}
+
+type VCrit = { id: number; name: string; weight: number; scores: number[]; source: string };
+
+function VendorComparison({ page }: { page: PageData }) {
+  const [names, setNames] = useState(['Vendor A', 'Vendor B', 'Vendor C', 'Vendor D']);
+  const [count, setCount] = useState(2);
+  const blank = (id: number): VCrit => ({ id, name: `Criterion ${id}`, weight: 1, scores: [0, 0, 0, 0], source: '' });
+  const [crits, setCrits] = useState<VCrit[]>([blank(1), blank(2), blank(3)]);
+  const [nextId, setNextId] = useState(4);
+  const up = (id: number, patch: Partial<VCrit>) => setCrits((cs) => cs.map((c) => c.id === id ? { ...c, ...patch } : c));
+  const r = calculateVendorScores({ criteria: crits.map(({ weight, scores }) => ({ weight, scores })), vendorCount: count });
+  const num = (v: string) => v === '' ? 0 : Number(v);
+  const best = r.valid ? Math.max(...r.totals) : 0;
+  return <CalculatorShell page={page}
+    formula="Weighted score = sum(weight × score) ÷ sum(weights), on a 0 to 5 scale. A criterion with weight 0 is ignored. Scores are entered by you; nothing is looked up or verified."
+    example="Weights 3 and 1. Vendor A scores 5 and 1 → (3×5 + 1×1) ÷ 4 = 4.0. Vendor B scores 2 and 4 → (3×2 + 1×4) ÷ 4 = 2.5.">
+    <div className="calculator-title"><h2>Compare vendors on your criteria.</h2><p>Score only what you can support. Use the source note to record where each judgment came from.</p></div>
+    <div className="field-grid"><div className="field"><label htmlFor="v-count">Number of vendors</label><small>2 to 4.</small><div className="input-wrap"><select id="v-count" value={count} onChange={(e) => setCount(Number(e.currentTarget.value))}>{[2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}</select></div></div></div>
+    <div className="field-grid vendor-names">{names.slice(0, count).map((n, i) => <div className="field" key={i}><label htmlFor={`v-n-${i}`}>Vendor {i + 1} name</label><div className="input-wrap"><input id={`v-n-${i}`} type="text" maxLength={40} value={n} onChange={(e) => setNames((ns) => ns.map((x, j) => j === i ? e.currentTarget.value : x))} /></div></div>)}</div>
+    <div className="table-wrap" tabIndex={0} role="region" aria-label="Criteria and scores"><table className="vendor-table">
+      <thead><tr><th scope="col">Criterion</th><th scope="col">Weight (0–100)</th>{names.slice(0, count).map((n, i) => <th scope="col" key={i}>{n || `Vendor ${i + 1}`} (0–5)</th>)}<th scope="col">Source note</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+      <tbody>{crits.map((c, ci) => <tr key={c.id}>
+        <th scope="row"><label className="sr-only" htmlFor={`v-c-${c.id}`}>Criterion {ci + 1} name</label><input id={`v-c-${c.id}`} className="cell-input" type="text" maxLength={60} value={c.name} onChange={(e) => up(c.id, { name: e.currentTarget.value })} /></th>
+        <td><label className="sr-only" htmlFor={`v-w-${c.id}`}>Weight for criterion {ci + 1}</label><input id={`v-w-${c.id}`} className="cell-input num" type="number" min={0} max={100} step="any" value={c.weight} onChange={(e) => up(c.id, { weight: num(e.currentTarget.value) })} /></td>
+        {names.slice(0, count).map((n, vi) => <td key={vi}><label className="sr-only" htmlFor={`v-s-${c.id}-${vi}`}>Score for {n || `vendor ${vi + 1}`}, criterion {ci + 1}</label><input id={`v-s-${c.id}-${vi}`} className="cell-input num" type="number" min={0} max={5} step="any" value={c.scores[vi]} onChange={(e) => up(c.id, { scores: c.scores.map((x, j) => j === vi ? num(e.currentTarget.value) : x) })} /></td>)}
+        <td><label className="sr-only" htmlFor={`v-r-${c.id}`}>Source note for criterion {ci + 1}</label><input id={`v-r-${c.id}`} className="cell-input" type="text" maxLength={120} placeholder="e.g. vendor docs, 2026-12-02" value={c.source} onChange={(e) => up(c.id, { source: e.currentTarget.value })} /></td>
+        <td><button type="button" className="button-secondary remove-btn" disabled={crits.length === 1} aria-label={`Remove criterion ${ci + 1}`} onClick={() => setCrits((cs) => cs.filter((x) => x.id !== c.id))}>Remove</button></td>
+      </tr>)}</tbody></table></div>
+    <button type="button" className="button-secondary add-btn" disabled={crits.length >= 20} onClick={() => { setCrits((cs) => [...cs, blank(nextId)]); setNextId(nextId + 1); }}>Add criterion</button>
+    {!r.valid && <p className="form-error" role="alert">Check your input: weights 0 to 100 with a total above zero, scores 0 to 5, and 1 to 20 criteria.</p>}
+    <div className="results-panel" aria-live="polite">
+      <div className="result-top"><span>WEIGHTED SCORE · 0 TO 5 · YOUR INPUT</span><b>{r.valid ? 'Side-by-side result' : 'Check input'}</b><small>Total weight: {r.valid ? compact(r.weightSum) : '—'}</small></div>
+      <div className="result-metrics">{names.slice(0, count).map((n, i) => <div key={i}><span>{n || `Vendor ${i + 1}`}</span><b>{r.valid ? `${r.totals[i].toFixed(2)}${r.totals[i] === best && r.totals.filter((t) => t === best).length === 1 ? ' · highest' : ''}` : '—'}</b></div>)}</div>
+      <div className="result-foot">A higher score reflects your weights and judgments only. It is not a WarihKarya rating, test result, or recommendation.</div>
+    </div>
+  </CalculatorShell>;
+}
+
+function ChecklistPage({ page }: { page: PageData }) {
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const total = CHECKLIST_ITEMS.flatMap((g) => g.items).length;
+  const count = Object.values(checked).filter(Boolean).length;
+  return <><PageIntro page={page} /><section className="container checklist-section">
+    <div className="checklist-toolbar"><div><span className="sidebar-label">PROGRESS</span><b>{count} / {total} complete</b></div><div className="progress-track"><i style={{ width: `${(count / total) * 100}%` }} /></div><button className="button-secondary" type="button" onClick={() => window.print()}>Print checklist</button></div>
+    <div className="checklist-groups">{CHECKLIST_ITEMS.map((g) => <fieldset className="checklist-group" key={g.group}><legend>{g.group}</legend>{g.items.map((item) => <label className="check-item" key={item}><input type="checkbox" checked={!!checked[item]} onChange={(e) => setChecked((c) => ({ ...c, [item]: e.currentTarget.checked }))} /><span className="custom-checkbox" aria-hidden="true">✓</span><span>{item}</span></label>)}</fieldset>)}</div>
+    <p className="disclaimer">This checklist organizes process questions; it is not a certification or product recommendation. Checks live in this tab's memory and are not sent to a server.</p>
+  </section></>;
+}
+
+function SearchPage() {
+  const [query, setQuery] = useState('');
+  useEffect(() => { setQuery(new URLSearchParams(window.location.search).get('q') || ''); }, []);
+  const matches = useMemo(() => {
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.length) return [];
+    return PAGES.filter((p) => p.indexable && terms.every((t) => `${p.title} ${p.description} ${p.heading} ${(p.tags || []).join(' ')}`.toLowerCase().includes(t)));
+  }, [query]);
+  const searchPage = PAGES.find((p) => p.kind === 'search')!;
+  return <><PageIntro page={searchPage} /><section className="container search-results">
+    <SearchForm id="query-page" className="search-page-form" value={query} onChange={setQuery} />
+    <div className="results-heading"><h2>{query ? `${matches.length} result${matches.length === 1 ? '' : 's'} for “${query}”` : 'Start with a keyword.'}</h2><p>{query ? 'Results come from the editorial and tool pages available in the portal.' : 'Try terms such as ROI, CRM, cost, procurement, or industry.'}</p></div>
+    {query && matches.length === 0 && <div className="empty-state"><b>No matching pages yet.</b><p>Try a broader term, such as “software”, “cost”, or “ROI”.</p></div>}
+    {matches.length > 0 && <div className="search-result-list">{matches.map((p) => <a href={p.path} key={p.path}><span className="sidebar-label">{p.eyebrow}</span><h3>{p.heading}</h3><p>{p.description}</p></a>)}</div>}
+  </section></>;
+}
+
+function NotFound() {
+  return <section className="not-found container"><span className="not-found-code">404</span><Eyebrow>PAGE NOT FOUND</Eyebrow><h1>This path does not exist yet.</h1><p>Use the navigation or search to get back to available resources.</p><SearchForm id="query-404" className="search-page-form" /><ArrowLink href="/">Back to home</ArrowLink></section>;
+}
+
+export function App({ pathname }: AppProps) {
+  const current = normalizePath(pathname);
+  const page = pageFor(current);
+  let content: React.ReactNode;
+  if (!page) content = <NotFound />;
+  else if (page.kind === 'home') content = <HomePage />;
+  else if (page.kind === 'search') content = <SearchPage />;
+  else if (page.kind === 'tool' && current.endsWith('/roi-calculator/')) content = <ROICalculator page={page} />;
+  else if (page.kind === 'tool' && current.endsWith('/project-cost-estimator/')) content = <ProjectCostEstimator page={page} />;
+  else if (page.kind === 'tool' && current.endsWith('/vendor-comparison/')) content = <VendorComparison page={page} />;
+  else if (page.kind === 'tool') content = <TCOCalculator page={page} />;
+  else if (page.kind === 'checklist') content = <ChecklistPage page={page} />;
+  else if (page.kind === 'industry') content = <IndustryPage page={page} />;
+  else if (page.kind === 'policy') content = <PolicyPage page={page} />;
+  else if (page.kind === 'topic') content = <TopicPage page={page} />;
+  else content = <PillarPage page={page} />;
+  return <Layout>{content}</Layout>;
+}
