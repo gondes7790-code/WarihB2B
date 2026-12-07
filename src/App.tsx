@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type * as React from 'react';
 import { calculateProjectCost, calculateROI, calculateTCO, calculateVendorScores } from './calculations.js';
 import {
@@ -23,9 +23,133 @@ const slugify = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
 function Brand() {
   return <a className="brand" href="/" aria-label="WarihKarya, home">
-    <span className="brand-mark" aria-hidden="true">W</span>
-    <span>WarihKarya<span className="brand-dot">.</span></span>
+    <svg className="brand-mark" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      <path className="bm-a" d="M0 0H66C66 36 46 54 28 68V120H0Z" />
+      <path className="bm-b" d="M38 120V74C56 62 76 40 76 0H120V120Z" />
+    </svg>
+    <span className="brand-word">WarihKarya<span className="brand-dot">.</span></span>
   </a>;
+}
+
+function PathCarousel() {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const cards = Array.from(el.querySelectorAll<HTMLElement>('.path-card'));
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const center = el.scrollLeft + el.clientWidth / 2;
+      let best = 0;
+      let bestDistance = Infinity;
+      cards.forEach((card, i) => {
+        const offset = (card.offsetLeft + card.offsetWidth / 2 - center) / card.offsetWidth;
+        const clamped = Math.max(-1.6, Math.min(1.6, offset));
+        card.style.setProperty('--o', clamped.toFixed(3));
+        card.style.setProperty('--a', Math.abs(clamped).toFixed(3));
+        if (Math.abs(offset) < bestDistance) { bestDistance = Math.abs(offset); best = i; }
+      });
+      setActive(best);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  const goTo = (index: number) => {
+    const el = trackRef.current;
+    const card = el?.querySelectorAll<HTMLElement>('.path-card')[index];
+    if (!el || !card) return;
+    el.scrollTo({ left: card.offsetLeft + card.offsetWidth / 2 - el.clientWidth / 2, behavior: 'smooth' });
+  };
+
+  return <div className="path-carousel reveal">
+    <div className="path-tabs" role="tablist" aria-label="Resource paths">
+      {PILLARS.map((p, i) => <button type="button" role="tab" aria-selected={active === i} className={active === i ? 'is-active' : ''} key={p.path} onClick={() => goTo(i)}>{p.label}</button>)}
+    </div>
+    <div className="path-stage">
+      <div className="path-track" ref={trackRef}>
+        {PILLARS.map((p, i) => <a className={`path-card tone-${i}`} href={p.path} key={p.path} aria-label={p.label}
+          onClick={(e) => { if (i !== active) { e.preventDefault(); goTo(i); } }}>
+          <span className="path-index">00{i + 1}</span>
+          <CustomIcon name={p.icon} size={72} />
+          <h3>{p.label}</h3>
+          <p>{p.detail}</p>
+          <span className="tile-arrow" aria-hidden="true">→</span>
+        </a>)}
+      </div>
+    </div>
+    <div className="path-controls">
+      <button type="button" className="path-nav" aria-label="Previous path" disabled={active === 0} onClick={() => goTo(active - 1)}>←</button>
+      <span className="path-count" aria-live="polite">{active + 1} / {PILLARS.length}</span>
+      <button type="button" className="path-nav" aria-label="Next path" disabled={active === PILLARS.length - 1} onClick={() => goTo(active + 1)}>→</button>
+    </div>
+  </div>;
+}
+
+const TOOL_ART = ['roi', 'tco', 'cost', 'vendor', 'checklist'];
+const TOOL_POINTS: Record<string, string[]> = {
+  '/templates-tools/roi-calculator/': ['Net benefit and simple ROI', 'Payback period', 'Printable result'],
+  '/templates-tools/tco-calculator/': ['Upfront and recurring cost', 'Horizon you choose', 'Cost breakdown'],
+  '/templates-tools/project-cost-estimator/': ['Your own line items', 'Contingency buffer', 'Total project budget'],
+  '/templates-tools/vendor-comparison/': ['Your own criteria', 'Weighted scoring', 'Side-by-side ranking'],
+  '/templates-tools/procurement-checklist/': ['Evaluation steps', 'Progress tracking', 'Review before deciding'],
+};
+
+function ToolStack() {
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const cards = Array.from(root.querySelectorAll<HTMLElement>('.stack-card'));
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      cards.forEach((card, i) => {
+        const next = cards[i + 1];
+        if (!next) return;
+        const stickyTop = parseFloat(getComputedStyle(card).top) || 0;
+        const gap = next.getBoundingClientRect().top - stickyTop;
+        const progress = 1 - Math.max(0, Math.min(1, gap / card.offsetHeight));
+        card.style.setProperty('--p', progress.toFixed(3));
+      });
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return <div className="tool-stack" ref={rootRef}>
+    {TOOLS.map((t, i) => <a className="stack-card" href={t.path} key={t.path} style={{ '--i': i } as React.CSSProperties}>
+      <span className="stack-info">
+        <span className="tool-label">{t.label}</span>
+        <h3>{t.title}</h3>
+        <p>{t.summary}</p>
+        <span className="stack-points">{(TOOL_POINTS[t.path] || []).map((point) => <span key={point}>{point}</span>)}</span>
+        <span className="tool-open">Open <span aria-hidden="true">→</span></span>
+      </span>
+      <span className={`stack-art tone-${i}`} aria-hidden="true">
+        <span className="stack-index">00{i + 1}</span>
+        <img src={`/illustrations/${TOOL_ART[i % TOOL_ART.length]}.svg`} alt="" loading="lazy" decoding="async" />
+      </span>
+    </a>)}
+  </div>;
 }
 
 function CustomIcon({ name, size = 48 }: { name: string; size?: number }) {
@@ -172,12 +296,7 @@ function HomePage() {
 
     <section className="home-section container" id="resource-paths">
       <SectionHead eyebrow="Four paths" title="Start from the question you are facing." />
-      <div className="tile-grid">{PILLARS.map((p, i) => <a className={`tile tone-${i} reveal`} href={p.path} key={p.path}>
-        <CustomIcon name={p.icon} size={56} />
-        <h3>{p.label}</h3>
-        <p>{p.detail}</p>
-        <span className="tile-arrow" aria-hidden="true">→</span>
-      </a>)}</div>
+      <PathCarousel />
     </section>
 
     <section className="home-section container">
@@ -190,12 +309,7 @@ function HomePage() {
 
     <section className="dark-band"><div className="container">
       <SectionHead eyebrow="Free tools" title="Test your assumptions. Keep your data private." text="Calculators run in your browser. See the formula, change the horizon, print the result." />
-      <div className="tool-grid">{TOOLS.map((t) => <a className="tool-card reveal" href={t.path} key={t.path}>
-        <span className="tool-label">{t.label}</span>
-        <h3>{t.title}</h3>
-        <p>{t.summary}</p>
-        <span className="tool-open">Open <span aria-hidden="true">→</span></span>
-      </a>)}</div>
+      <ToolStack />
     </div></section>
 
     <section className="home-section container method-min">
