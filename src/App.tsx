@@ -27,6 +27,20 @@ function Brand() {
   </a>;
 }
 
+function CustomIcon({ name, size = 24 }: { name: string; size?: number }) {
+  const paths: Record<string, React.ReactNode> = {
+    software: <><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8M12 17v4" /><path d="m7 11 3 3 6-6" /></>,
+    cost: <><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h8" /></>,
+    tools: <><path d="m14 5 5 5" /><path d="m4 20 4.5-1 9-9-3.5-3.5-9 9L4 20Z" /><path d="m12 7 5 5" /><path d="M4 4h5M4 8h3" /></>,
+    industries: <><path d="M4 21V9l6-4v16M10 21h10V4h-6v17" /><path d="M7 12h1M7 16h1M14 8h3M14 12h3M14 16h3" /></>,
+    roi: <><path d="M4 19V5M4 19h17" /><path d="m7 15 4-4 3 2 5-7" /><circle cx="19" cy="6" r="2" /></>,
+    tco: <><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2M12 2v2M12 20v2" /></>,
+    vendor: <><path d="M4 7h16M7 4h10v17H7z" /><path d="M9 11h6M9 15h4" /></>,
+    checklist: <><path d="M6 4h12v17H6z" /><path d="m9 9 1.5 1.5L13 8M9 14l1.5 1.5L13 13M9 18h6" /></>,
+  };
+  return <svg className="custom-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] || paths.tools}</svg>;
+}
+
 function SearchForm({ id, className = '', value, onChange }: { id: string; className?: string; value?: string; onChange?: (value: string) => void }) {
   return <form className={`search-form ${className}`} action="/search/" method="get" role="search">
     <label className="sr-only" htmlFor={id}>Search business resources</label>
@@ -44,6 +58,11 @@ const NAV = [
 ];
 
 function Header() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    document.body.classList.toggle('menu-open', menuOpen);
+    return () => document.body.classList.remove('menu-open');
+  }, [menuOpen]);
   return <>
     <a className="skip-link" href="#main">Skip to main content</a>
     <header className="site-header">
@@ -54,9 +73,9 @@ function Header() {
           <a className="header-search" href="/search/"><span aria-hidden="true">⌕</span><span>Search</span></a>
           <a className="button-primary" href="/templates-tools/">Business Calculators</a>
         </div>
-        <a className="mobile-search-link" href="/search/" aria-label="Search"><span aria-hidden="true">⌕</span></a>
+        <div className="mobile-actions"><a className="mobile-search-link" href="/search/" aria-label="Search"><span aria-hidden="true">⌕</span></a><button className="menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen((open) => !open)}><span /><span /><span /><b className="sr-only">Menu</b></button></div>
       </div>
-      <div className="mobile-bar">
+      <div className={`mobile-bar ${menuOpen ? 'is-open' : ''}`} id="mobile-navigation">
         <SearchForm id="query-mobile" className="mobile-search" />
         <nav className="mobile-cats" aria-label="Categories">{NAV.map((item) => <a key={item.path} href={item.path}>{item.label}</a>)}</nav>
       </div>
@@ -77,6 +96,13 @@ function Footer() {
 }
 
 function Layout({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    const elements = Array.from(document.querySelectorAll<HTMLElement>('.reveal'));
+    if (!('IntersectionObserver' in window)) { elements.forEach((el) => el.classList.add('is-visible')); return; }
+    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => { if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); } }), { threshold: 0.12 });
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
   return <><Header /><main id="main">{children}</main><Footer /></>;
 }
 
@@ -106,15 +132,19 @@ function HomePage() {
         </div>
         <div className="hero-links"><a href="/software-reviews/">Software Reviews</a><a href="/cost-guides/">Cost Guides</a><a href="/templates-tools/">Business Tools</a></div>
       </div>
-      <div className="hero-panel" aria-label="Decision brief">
-        <span className="panel-label">DECISION BRIEF</span>
+      <div className="hero-visual" aria-label="Decision brief">
+        <div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" />
+        <div className="hero-panel">
+        <div className="panel-heading"><span className="panel-icon"><CustomIcon name="roi" size={22} /></span><span><span className="panel-label">DECISION BRIEF</span><small>Research note · 03 min</small></span></div>
         <h2>Better choices start with better questions.</h2>
         <ol>
-          <li><b>1</b><span>Scope and context</span></li>
-          <li><b>2</b><span>Cost and benefit assumptions</span></li>
-          <li><b>3</b><span>Sources and limits of evaluation</span></li>
+          <li><b>01</b><span>Scope and context</span><i>✓</i></li>
+          <li><b>02</b><span>Cost and benefit assumptions</span><i>✓</i></li>
+          <li><b>03</b><span>Sources and limits of evaluation</span><i>✓</i></li>
         </ol>
         <p>No ratings, vendor prices, or test claims without a source and a verification date.</p>
+        <div className="panel-foot"><span>Evidence-led research</span><span className="mini-bars"><i /><i /><i /><i /></span></div>
+        </div>
       </div>
     </div></section>
 
@@ -122,8 +152,8 @@ function HomePage() {
 
     <section className="section container">
       <SectionHead eyebrow="FOUR PATHS, ONE GOAL" title="Start from the question you are facing." text="Find the framework that helps you compare options, calculate cost, and organize next steps." />
-      <div className="card-grid cols-4">{PILLARS.map((p, i) => <a className="card pillar-card" href={p.path} key={p.path}>
-        <div className="card-top"><span className="icon-box">{p.icon}</span><span className="card-index">0{i + 1} / 04</span></div>
+      <div className="card-grid cols-4">{PILLARS.map((p, i) => <a className="card pillar-card reveal" href={p.path} key={p.path}>
+        <div className="card-top"><span className="icon-box"><CustomIcon name={p.icon} /></span><span className="card-index">0{i + 1} / 04</span></div>
         <h3>{p.label}</h3><p>{p.detail}</p>
       </a>)}</div>
     </section>
@@ -146,7 +176,7 @@ function HomePage() {
 
     <section className="tools-band"><div className="container">
       <SectionHead eyebrow="FREE BUSINESS TOOLS" title="Test your assumptions. Keep your data private." text="Calculators run in your browser with no login. See the formula, change the horizon, and print results for internal discussion." />
-      <div className="card-grid cols-3">{TOOLS.map((t) => <a className="card dark-card" href={t.path} key={t.path}><span className="badge">{t.label}</span><h3>{t.title}</h3><p>{t.summary}</p><span className="arrow-link">Open<span aria-hidden="true">→</span></span></a>)}</div>
+      <div className="card-grid cols-3">{TOOLS.map((t) => <a className="card dark-card reveal" href={t.path} key={t.path}><span className="tool-icon"><CustomIcon name={t.title.toLowerCase().includes('roi') ? 'roi' : t.title.toLowerCase().includes('tco') ? 'tco' : t.title.toLowerCase().includes('vendor') ? 'vendor' : 'checklist'} /></span><span className="badge">{t.label}</span><h3>{t.title}</h3><p>{t.summary}</p><span className="arrow-link">Open<span aria-hidden="true">→</span></span></a>)}</div>
     </div></section>
 
     <section className="section container">

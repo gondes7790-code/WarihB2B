@@ -332,10 +332,10 @@ export const INDUSTRIES = PAGES.filter((page) => page.kind === 'industry').map((
 export const SOFTWARE_CATEGORIES = SOFTWARE.map(([slug, , label, blurb]) => ({ slug, label, blurb, path: `/software-reviews/${slug}/` }));
 
 export const PILLARS = [
-  { label: 'Software Reviews', path: '/software-reviews/', icon: '↗', detail: 'Evaluate accounting, CRM, ERP, HRIS, and project management software with open criteria.' },
-  { label: 'Cost Guides', path: '/cost-guides/', icon: '◎', detail: 'Understand cost components, ROI, and TCO through assumptions you can review.' },
-  { label: 'Templates & Tools', path: '/templates-tools/', icon: '▤', detail: 'Public calculators and checklists that move you from analysis to action.' },
-  { label: 'Industries', path: '/industries/', icon: '⌘', detail: 'Find the operational questions that matter for your sector.' },
+  { label: 'Software Reviews', path: '/software-reviews/', icon: 'software', detail: 'Evaluate accounting, CRM, ERP, HRIS, and project management software with open criteria.' },
+  { label: 'Cost Guides', path: '/cost-guides/', icon: 'cost', detail: 'Understand cost components, ROI, and TCO through assumptions you can review.' },
+  { label: 'Templates & Tools', path: '/templates-tools/', icon: 'tools', detail: 'Public calculators and checklists that move you from analysis to action.' },
+  { label: 'Industries', path: '/industries/', icon: 'industries', detail: 'Find the operational questions that matter for your sector.' },
 ];
 
 export const COST_GUIDES = [
