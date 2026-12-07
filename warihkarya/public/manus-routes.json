@@ -1,0 +1,128 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "title": "WarihKarya — B2B Authority & Resource Portal"
+    },
+    {
+      "path": "/software-reviews/",
+      "title": "Business Software Reviews & Evaluation Frameworks | WarihKarya"
+    },
+    {
+      "path": "/software-reviews/accounting/",
+      "title": "Accounting software: Evaluation Framework | WarihKarya"
+    },
+    {
+      "path": "/software-reviews/crm/",
+      "title": "CRM software: Evaluation Framework | WarihKarya"
+    },
+    {
+      "path": "/software-reviews/erp/",
+      "title": "ERP software: Evaluation Framework | WarihKarya"
+    },
+    {
+      "path": "/software-reviews/hris/",
+      "title": "HRIS software: Evaluation Framework | WarihKarya"
+    },
+    {
+      "path": "/software-reviews/project-management/",
+      "title": "Project management software: Evaluation Framework | WarihKarya"
+    },
+    {
+      "path": "/cost-guides/",
+      "title": "Business & Software Cost Guides | WarihKarya"
+    },
+    {
+      "path": "/cost-guides/software-implementation-cost/",
+      "title": "Software Implementation Cost Guide | WarihKarya"
+    },
+    {
+      "path": "/cost-guides/operational-cost/",
+      "title": "Business Operating Cost Guide | WarihKarya"
+    },
+    {
+      "path": "/cost-guides/roi-guides/",
+      "title": "Business ROI Formula Guide | WarihKarya"
+    },
+    {
+      "path": "/templates-tools/",
+      "title": "Business Calculators & Templates | WarihKarya"
+    },
+    {
+      "path": "/templates-tools/roi-calculator/",
+      "title": "ROI Calculator | WarihKarya"
+    },
+    {
+      "path": "/templates-tools/tco-calculator/",
+      "title": "TCO Calculator | WarihKarya"
+    },
+    {
+      "path": "/templates-tools/project-cost-estimator/",
+      "title": "Project Cost Estimator | WarihKarya"
+    },
+    {
+      "path": "/templates-tools/vendor-comparison/",
+      "title": "Vendor Comparison Tool | WarihKarya"
+    },
+    {
+      "path": "/templates-tools/procurement-checklist/",
+      "title": "Software Procurement Checklist | WarihKarya"
+    },
+    {
+      "path": "/industries/",
+      "title": "Business Resources by Industry | WarihKarya"
+    },
+    {
+      "path": "/industries/construction/",
+      "title": "Construction: Operational Framework | WarihKarya"
+    },
+    {
+      "path": "/industries/manufacturing/",
+      "title": "Manufacturing: Operational Framework | WarihKarya"
+    },
+    {
+      "path": "/industries/logistics/",
+      "title": "Logistics: Operational Framework | WarihKarya"
+    },
+    {
+      "path": "/industries/retail/",
+      "title": "Retail: Operational Framework | WarihKarya"
+    },
+    {
+      "path": "/industries/hospitality/",
+      "title": "Hospitality: Operational Framework | WarihKarya"
+    },
+    {
+      "path": "/industries/professional-services/",
+      "title": "Professional Services: Operational Framework | WarihKarya"
+    },
+    {
+      "path": "/about/",
+      "title": "About WarihKarya | B2B Authority & Resource Portal"
+    },
+    {
+      "path": "/methodology/",
+      "title": "Research Methodology | WarihKarya"
+    },
+    {
+      "path": "/editorial-policy/",
+      "title": "Editorial Policy | WarihKarya"
+    },
+    {
+      "path": "/affiliate-disclosure/",
+      "title": "Affiliate Disclosure | WarihKarya"
+    },
+    {
+      "path": "/privacy-policy/",
+      "title": "Privacy Policy | WarihKarya"
+    },
+    {
+      "path": "/contact/",
+      "title": "Contact WarihKarya | Questions & Corrections"
+    },
+    {
+      "path": "/search/",
+      "title": "Search Business Resources | WarihKarya"
+    }
+  ]
+}

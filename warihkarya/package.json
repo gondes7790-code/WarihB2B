@@ -1,0 +1,36 @@
+{
+  "name": "warihkarya-portal",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3000 --strictPort",
+    "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist/server && node scripts/prerender.mjs",
+    "preview": "node scripts/preview-server.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test scripts/*.test.mjs && npm run test:worker",
+    "test:worker": "node --test test/worker.test.mjs test/access.test.mjs test/content.test.mjs test/comparisons.test.mjs test/directory.test.mjs",
+    "dev:api": "wrangler dev",
+    "db:migrate:local": "wrangler d1 migrations apply warihkarya --local",
+    "db:migrate:remote": "wrangler d1 migrations apply warihkarya --remote",
+    "test:e2e": "python3 test/e2e/admin.e2e.py",
+    "check:release": "node scripts/check-release.mjs",
+    "db:migrate:staging": "wrangler d1 migrations apply warihkarya-staging --env staging --remote",
+    "deploy:staging": "node scripts/check-release.mjs staging && npm run build && wrangler deploy --env staging",
+    "typecheck:worker": "tsc --noEmit -p tsconfig.worker.json"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.1",
+    "wrangler": "^4",
+    "@cloudflare/workers-types": "^4"
+  }
+}

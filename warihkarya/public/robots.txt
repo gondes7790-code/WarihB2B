@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /search/
+Disallow: /admin/
+Disallow: /api/
+Sitemap: https://warihkarya.com/sitemap.xml
