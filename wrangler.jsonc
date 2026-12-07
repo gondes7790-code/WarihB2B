@@ -14,7 +14,7 @@
   // Environments do not inherit bindings or vars: production is this top level, staging is repeated in full below.
   "routes": [{ "pattern": "warihkarya.com", "custom_domain": true }],
   "d1_databases": [
-    { "binding": "DB", "database_name": "warihkarya", "database_id": "00000003-00000000-0000513a-a92173115a6218ed0db93b505fa6d990", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "warihkarya", "database_id": "da23f9d6-880a-4bbf-8211-028c4e16f6aa", "migrations_dir": "migrations" }
   ],
   // R2 bucket for uploaded images (create it first: `wrangler r2 bucket create warihkarya-media`). Files are served only through the Worker at /media/*.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "warihkarya-media" }],
