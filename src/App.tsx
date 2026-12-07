@@ -350,7 +350,7 @@ function HomePage() {
     </section>
 
     <section className="container stat-grid" aria-label="At a glance">
-      {stats.map((st, i) => <div className={`stat-card tone-${i}`} key={st.t}>
+      {stats.map((st, i) => <div className={`stat-card tone-${i}`} key={st.t} style={{ ['--stat-art' as string]: `url(/illustrations/${['pillars', 'industries', 'tools', 'prices'][i % 4]}.svg)` }}>
         <span className="stat-tag">00{i + 1}</span>
         <b className="stat-num">{st.n}</b>
         <span className="stat-title">{st.t}</span>
