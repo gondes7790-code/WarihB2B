@@ -200,7 +200,7 @@ function ToolStack() {
   }, []);
 
   return <div className="tool-stack" ref={rootRef}>
-    {TOOLS.map((t, i) => <a className="stack-card" href={t.path} key={t.path} style={{ '--i': i } as React.CSSProperties}>
+    {TOOLS.map((t, i) => <a className={`stack-card path-tone-${(i + 1) % 4}`} href={t.path} key={t.path} style={{ '--i': i } as React.CSSProperties}>
       <span className="stack-info">
         <span className="tool-label">{t.label}</span>
         <h3>{t.title}</h3>
@@ -208,7 +208,7 @@ function ToolStack() {
         <span className="stack-points">{(TOOL_POINTS[t.path] || []).map((point) => <span key={point}>{point}</span>)}</span>
         <span className="tool-open">Open <span aria-hidden="true">→</span></span>
       </span>
-      <span className={`stack-art tone-${i}`} aria-hidden="true">
+      <span className="stack-art" aria-hidden="true">
         <span className="stack-index">00{i + 1}</span>
         <img src={`/illustrations/${TOOL_ART[i % TOOL_ART.length]}.svg`} alt="" loading="lazy" decoding="async" />
       </span>
