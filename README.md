@@ -20,7 +20,13 @@ Copy `.env.example` to `.env` and set `VITE_SITE_ORIGIN` if the approved domain 
 
 ## Design system
 
-Tokens live at the top of `src/styles.css`: white `#FFFFFF`, ice blue `#F4F9FD`, powder blue `#E0F2FE`, cerulean `#0284C7`, bright azure `#0EA5E9`, deep navy slate `#0F172A`, charcoal slate `#334155`, border blue `#BAE6FD`. Plus Jakarta Sans is used for headings, logo, navigation and CTAs; Inter for body text, tables, numbers, and calculators. One derived colour, `--cerulean-ink` (`#0369A1`), is used for button fills and small link text because white on `#0284C7` is only 4.1:1 contrast. Cards use thin borders, 12 px radius, no heavy shadows, and no gradients. Article text is 18 px on desktop and 16 px on mobile with a 1.65 line height.
+"Ink & Sky" — a minimalist theme layered on `src/styles.css` via `src/theme.css` (imported after it). Reference: bold grotesk headlines, large rounded pastel cards, alternating white and near-black sections, one bright accent, and a floating pill navigation at the bottom of the screen. The reference's yellow accent is replaced by Warih sky blue.
+
+Tokens (top of `src/theme.css`): ink `#0A0F1C`, sky accent `#38BDF8` (always paired with ink text, never white), cerulean ink `#0369A1` for small link text, border `#E3E8EF`, ice `#F5F7FA`. Pastel card tones: sky `#DCF0FC`, lilac `#E6E2FB`, mint `#DAF3E7`, sand `#FBEECF`, rose `#FBE1E6`. Plus Jakarta Sans for headlines, navigation and CTAs; Inter for body text, tables, numbers and calculators. Radius 20 px for cards and 28 px for large tiles; buttons are pills; no gradients except the soft sky glow in the tools band and footer.
+
+Navigation: a slim top bar (logo + search) and a fixed bottom pill (`FloatNav` in `App.tsx`) with Software, Costs, a Tools CTA, Industries and a More menu. Body has 104 px bottom padding so the pill never covers content; it is hidden when printing.
+
+Home page: hero + search, four stat cards, four path tiles, six industry tiles, dark tools band, methodology, latest list, FAQ accordion, closing CTA. The old software-comparison and cost-guide sections were folded into the path tiles and the latest list.
 
 ## Structured data
 

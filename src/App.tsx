@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import type * as React from 'react';
 import { calculateProjectCost, calculateROI, calculateTCO, calculateVendorScores } from './calculations.js';
 import {
-  AUDIENCES, CHECKLIST_ITEMS, COST_GUIDES, INDUSTRIES, LAST_REVIEWED, LATEST, PAGES, PILLARS,
+  CHECKLIST_ITEMS, COST_GUIDES, INDUSTRIES, LAST_REVIEWED, LATEST, PAGES, PILLARS,
   SOFTWARE_CATEGORIES, TOOLS, normalizePath, pageFor, type PageData,
 } from './data';
 import './styles.css';
+import './theme.css';
 
 type AppProps = { pathname: string };
 
@@ -57,41 +58,57 @@ const NAV = [
   { label: 'Industries', path: '/industries/' },
 ];
 
+const MORE_LINKS = [
+  { label: 'Search', path: '/search/' },
+  { label: 'Methodology', path: '/methodology/' },
+  { label: 'Editorial Policy', path: '/editorial-policy/' },
+  { label: 'Affiliate Disclosure', path: '/affiliate-disclosure/' },
+  { label: 'About', path: '/about/' },
+  { label: 'Contact', path: '/contact/' },
+];
+
 function Header() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  useEffect(() => {
-    document.body.classList.toggle('menu-open', menuOpen);
-    return () => document.body.classList.remove('menu-open');
-  }, [menuOpen]);
   return <>
     <a className="skip-link" href="#main">Skip to main content</a>
     <header className="site-header">
       <div className="header-inner">
         <Brand />
-        <nav className="desktop-nav" aria-label="Main navigation">{NAV.map((item) => <a key={item.path} href={item.path}>{item.label}</a>)}</nav>
-        <div className="header-actions">
-          <a className="header-search" href="/search/"><span aria-hidden="true">⌕</span><span>Search</span></a>
-          <a className="button-primary" href="/templates-tools/">Business Calculators</a>
-        </div>
-        <div className="mobile-actions"><a className="mobile-search-link" href="/search/" aria-label="Search"><span aria-hidden="true">⌕</span></a><button className="menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen((open) => !open)}><span /><span /><span /><b className="sr-only">Menu</b></button></div>
-      </div>
-      <div className={`mobile-bar ${menuOpen ? 'is-open' : ''}`} id="mobile-navigation">
-        <SearchForm id="query-mobile" className="mobile-search" />
-        <nav className="mobile-cats" aria-label="Categories">{NAV.map((item) => <a key={item.path} href={item.path}>{item.label}</a>)}</nav>
+        <a className="header-search" href="/search/" aria-label="Search"><span aria-hidden="true">⌕</span><span>Search</span></a>
       </div>
     </header>
   </>;
 }
 
+function FloatNav() {
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    if (!more) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setMore(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [more]);
+  return <nav className="float-nav" aria-label="Main navigation">
+    {more && <div className="float-more" id="float-more">{MORE_LINKS.map((item) => <a key={item.path} href={item.path}>{item.label}</a>)}</div>}
+    <div className="float-pill">
+      <a href="/software-reviews/">Software</a>
+      <a href="/cost-guides/">Costs</a>
+      <a className="float-cta" href="/templates-tools/">Tools <span aria-hidden="true">→</span></a>
+      <a href="/industries/">Industries</a>
+      <button type="button" aria-expanded={more} aria-controls="float-more" onClick={() => setMore((open) => !open)}>More</button>
+    </div>
+  </nav>;
+}
+
 function Footer() {
   return <footer className="site-footer">
-    <div className="footer-main reveal">
+    <div className="footer-main">
       <div className="footer-about"><Brand /><p>Independent business research and practical tools for teams that want to decide with clearer information.</p></div>
       <div className="footer-column"><b>Explore</b>{NAV.map((item) => <a key={item.path} href={item.path}>{item.label}</a>)}</div>
       <div className="footer-column"><b>Method</b><a href="/methodology/">Methodology</a><a href="/editorial-policy/">Editorial Policy</a><a href="/affiliate-disclosure/">Affiliate Disclosure</a></div>
       <div className="footer-column"><b>About</b><a href="/about/">About</a><a href="/privacy-policy/">Privacy Policy</a><a href="/contact/">Contact</a></div>
     </div>
-    <div className="footer-bottom reveal"><span>© WarihKarya · B2B Authority &amp; Resource Portal</span><span>Editorial preview · Vendor content not yet published</span></div>
+    <div className="footer-bottom"><span>© WarihKarya · B2B Authority &amp; Resource Portal</span><span>Editorial preview · Vendor content not yet published</span></div>
+    <div className="footer-wordmark" aria-hidden="true">warihkarya</div>
   </footer>;
 }
 
@@ -103,7 +120,7 @@ function Layout({ children }: { children: React.ReactNode }) {
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
-  return <><Header /><main id="main">{children}</main><Footer /></>;
+  return <><Header /><main id="main">{children}</main><Footer /><FloatNav /></>;
 }
 
 function Eyebrow({ children, light = false }: { children: React.ReactNode; light?: boolean }) {
@@ -118,82 +135,92 @@ function SectionHead({ eyebrow, title, text, action }: { eyebrow: string; title:
   return <div className="section-heading reveal"><div><Eyebrow>{eyebrow}</Eyebrow><h2>{title}</h2></div>{text && <p>{text}</p>}{action}</div>;
 }
 
+const HOME_FAQ = [
+  { q: 'Does WarihKarya rank or score software vendors?', a: 'Not yet. Vendor records are published only after sources and verification dates are recorded. Until then, each category page is an evaluation framework.' },
+  { q: 'Do the calculators send my numbers anywhere?', a: 'No. The ROI, TCO and project cost calculators run in your browser, need no login, and send nothing to a server.' },
+  { q: 'Is any pricing published here?', a: 'No vendor prices are published without a currency, billing basis, period, source and verification date. Right now there are none.' },
+  { q: 'Is this financial advice?', a: 'No. The formulas are deliberately simple and ignore tax, risk, the time value of money and cash-flow timing.' },
+];
+
 function HomePage() {
+  const stats = [
+    { n: String(PILLARS.length), t: 'Content pillars', d: 'Software, cost, tools and industry guidance.' },
+    { n: String(INDUSTRIES.length), t: 'Industry pages', d: 'Operational questions for each sector.' },
+    { n: String(TOOLS.length), t: 'Free tools', d: 'Calculators and checklists, no login.' },
+    { n: '0', t: 'Unsourced prices', d: 'Every figure needs a source and a date.' },
+  ];
   return <>
-    <section className="hero-wrap"><div className="hero container">
-      <div className="hero-copy">
-        <Eyebrow>BUSINESS RESOURCE &amp; INTELLIGENCE</Eyebrow>
-        <h1>Make Better Business Decisions with Better Information.</h1>
-        <p className="hero-lead">Software guides, cost analysis, evaluation frameworks, and practical tools to help companies make better-informed decisions.</p>
-        <SearchForm id="query-hero" className="hero-search" />
-        <div className="hero-buttons">
-          <a className="button-primary" href="/templates-tools/">Explore Resources</a>
-          <a className="button-secondary" href="/templates-tools/roi-calculator/">Business Calculators</a>
-        </div>
-        <div className="hero-links"><a href="/software-reviews/">Software Reviews</a><a href="/cost-guides/">Cost Guides</a><a href="/templates-tools/">Business Tools</a></div>
+    <section className="home-hero container">
+      <span className="chip">Business resource &amp; intelligence</span>
+      <h1>Make better business decisions with better information.</h1>
+      <p className="home-lead">Software guides, cost analysis and practical tools for teams that want to decide with clarity.</p>
+      <SearchForm id="query-hero" className="hero-search" />
+      <div className="hero-actions">
+        <a className="button-primary" href="/templates-tools/">Explore resources <span aria-hidden="true">→</span></a>
+        <a className="button-secondary" href="/templates-tools/roi-calculator/">ROI calculator</a>
       </div>
-      <div className="hero-visual" aria-label="Decision brief">
-        <div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" />
-        <div className="hero-panel">
-        <div className="panel-heading"><span className="panel-icon"><CustomIcon name="roi" size={22} /></span><span><span className="panel-label">DECISION BRIEF</span><small>Research note · 03 min</small></span></div>
-        <h2>Better choices start with better questions.</h2>
-        <ol>
-          <li><b>01</b><span>Scope and context</span><i>✓</i></li>
-          <li><b>02</b><span>Cost and benefit assumptions</span><i>✓</i></li>
-          <li><b>03</b><span>Sources and limits of evaluation</span><i>✓</i></li>
-        </ol>
-        <p>No ratings, vendor prices, or test claims without a source and a verification date.</p>
-        <div className="panel-foot"><span>Evidence-led research</span><span className="mini-bars"><i /><i /><i /><i /></span></div>
-        </div>
-      </div>
-    </div><a className="scroll-cue" href="#resource-paths"><span>Scroll to explore</span><b aria-hidden="true">↓</b></a></section>
+    </section>
 
-    <section className="audience-strip reveal"><div className="container audience-inner"><span className="audience-label">BUILT FOR DECISION MAKERS</span>{AUDIENCES.map((a) => <span key={a}>{a}</span>)}</div></section>
+    <section className="container stat-grid" aria-label="At a glance">
+      {stats.map((st, i) => <div className={`stat-card tone-${i}`} key={st.t}>
+        <span className="stat-tag">00{i + 1}</span>
+        <b className="stat-num">{st.n}</b>
+        <span className="stat-title">{st.t}</span>
+        <small>{st.d}</small>
+      </div>)}
+    </section>
 
-    <section className="section container" id="resource-paths">
-      <SectionHead eyebrow="FOUR PATHS, ONE GOAL" title="Start from the question you are facing." text="Find the framework that helps you compare options, calculate cost, and organize next steps." />
-      <div className="card-grid cols-4">{PILLARS.map((p, i) => <a className="card pillar-card reveal" href={p.path} key={p.path}>
-        <div className="card-top"><span className="icon-box"><CustomIcon name={p.icon} /></span><span className="card-index">0{i + 1} / 04</span></div>
-        <h3>{p.label}</h3><p>{p.detail}</p>
+    <section className="home-section container" id="resource-paths">
+      <SectionHead eyebrow="Four paths" title="Start from the question you are facing." />
+      <div className="tile-grid">{PILLARS.map((p, i) => <a className={`tile tone-${i} reveal`} href={p.path} key={p.path}>
+        <CustomIcon name={p.icon} size={56} />
+        <h3>{p.label}</h3>
+        <p>{p.detail}</p>
+        <span className="tile-arrow" aria-hidden="true">→</span>
       </a>)}</div>
     </section>
 
-    <section className="section alt"><div className="container">
-      <SectionHead eyebrow="SOFTWARE COMPARISONS" title="Software evaluation frameworks" text="Vendor-by-vendor comparisons are published only after sources and verification dates are recorded. Until then, use the framework for each category." action={<ArrowLink href="/software-reviews/">All software reviews</ArrowLink>} />
-      <div className="card-grid cols-3">{SOFTWARE_CATEGORIES.map((c) => <article className="card reveal" key={c.slug}>
-        <span className="badge">{c.label}</span>
-        <h3>{c.label} software: what to compare</h3>
-        <p>{c.blurb}</p>
-        <div className="card-meta"><span>Framework · no vendor claims</span><span>Reviewed {LAST_REVIEWED}</span></div>
-        <ArrowLink href={c.path}>Read framework</ArrowLink>
-      </article>)}</div>
-    </div></section>
-
-    <section className="section container">
-      <SectionHead eyebrow="BUSINESS COST INTELLIGENCE" title="Understand cost before you commit." text="Cost and ROI guides, each paired with a calculator you can use right away." action={<ArrowLink href="/cost-guides/">All cost guides</ArrowLink>} />
-      <div className="card-grid cols-3">{COST_GUIDES.map((g) => <a className="card reveal" href={g.path} key={g.path}><span className="badge">{g.label}</span><h3>{g.title}</h3><p>{g.summary}</p><span className="arrow-link">Read guide<span aria-hidden="true">→</span></span></a>)}</div>
+    <section className="home-section container">
+      <SectionHead eyebrow="By industry" title="The right questions depend on how you work." action={<ArrowLink href="/industries/">All industries</ArrowLink>} />
+      <div className="ind-grid">{INDUSTRIES.map((i, n) => <a className={`ind-card tone-${n} reveal`} href={i.path} key={i.path}>
+        <img src={`/illustrations/${slugify(i.title)}.svg`} alt="" aria-hidden="true" loading="lazy" decoding="async" width="72" height="60" />
+        <h3>{i.title}</h3>
+      </a>)}</div>
     </section>
 
-    <section className="tools-band"><div className="container">
-      <SectionHead eyebrow="FREE BUSINESS TOOLS" title="Test your assumptions. Keep your data private." text="Calculators run in your browser with no login. See the formula, change the horizon, and print results for internal discussion." />
-      <div className="card-grid cols-3">{TOOLS.map((t) => <a className="card dark-card reveal" href={t.path} key={t.path}><span className="tool-icon"><CustomIcon name={t.title.toLowerCase().includes('roi') ? 'roi' : t.title.toLowerCase().includes('tco') ? 'tco' : t.title.toLowerCase().includes('vendor') ? 'vendor' : 'checklist'} /></span><span className="badge">{t.label}</span><h3>{t.title}</h3><p>{t.summary}</p><span className="arrow-link">Open<span aria-hidden="true">→</span></span></a>)}</div>
+    <section className="dark-band"><div className="container">
+      <SectionHead eyebrow="Free tools" title="Test your assumptions. Keep your data private." text="Calculators run in your browser. See the formula, change the horizon, print the result." />
+      <div className="tool-grid">{TOOLS.map((t) => <a className="tool-card reveal" href={t.path} key={t.path}>
+        <span className="tool-label">{t.label}</span>
+        <h3>{t.title}</h3>
+        <p>{t.summary}</p>
+        <span className="tool-open">Open <span aria-hidden="true">→</span></span>
+      </a>)}</div>
     </div></section>
 
-    <section className="section container">
-      <SectionHead eyebrow="RESOURCES BY INDUSTRY" title="The right questions depend on how you work." action={<ArrowLink href="/industries/">All industries</ArrowLink>} />
-      <div className="card-grid cols-3">{INDUSTRIES.map((i, n) => <a className="card industry-card reveal" href={i.path} key={i.path}><span className="industry-art"><img src={`/illustrations/${slugify(i.title)}.svg`} alt="" aria-hidden="true" loading="lazy" decoding="async" /></span><span className="card-index">0{n + 1}</span><h3>{i.title}</h3><p>{i.description}</p></a>)}</div>
-    </section>
-
-    <section className="section alt"><div className="container method-inner reveal">
-      <div><Eyebrow>RESEARCH METHODOLOGY</Eyebrow><h2>Know what we know, and what we do not yet.</h2>
-        <p>We separate information published by vendors, verified facts, hands-on observation, and editorial judgment. Sources and check dates matter most where prices and features change.</p>
+    <section className="home-section container method-min">
+      <div className="reveal"><Eyebrow>Methodology</Eyebrow><h2>Know what we know, and what we do not yet.</h2>
+        <p>We separate vendor-published information, verified facts, hands-on observation and editorial judgment.</p>
         <ArrowLink href="/methodology/">Read our methodology</ArrowLink></div>
-      <ul className="method-list"><li><b>01</b>Traceable sources</li><li><b>02</b>Stated assumptions</li><li><b>03</b>Visible limits of evaluation</li><li><b>04</b>Clear disclosure</li></ul>
-    </div></section>
+      <ol className="method-rows reveal"><li><b>01</b>Traceable sources</li><li><b>02</b>Stated assumptions</li><li><b>03</b>Visible limits of evaluation</li><li><b>04</b>Clear disclosure</li></ol>
+    </section>
 
-    <section className="section container">
-      <SectionHead eyebrow="LATEST RESOURCES" title="Latest frameworks and guides" text="Framework pages reviewed in December 2026. Each updated date will reflect a real re-check." />
-      <ul className="latest-list">{LATEST.map((l) => <li className="reveal" key={l.path}><span className="badge">{l.label}</span><a href={l.path}>{l.title}</a><span className="muted">Reviewed {LAST_REVIEWED}</span></li>)}</ul>
+    <section className="home-section container">
+      <SectionHead eyebrow="Latest" title="Frameworks and guides" />
+      <ul className="latest-min">{LATEST.map((l) => <li className="reveal" key={l.path}><a href={l.path}><span className="latest-label">{l.label}</span><span className="latest-title">{l.title}</span><span aria-hidden="true">→</span></a></li>)}</ul>
+    </section>
+
+    <section className="home-section container faq-min">
+      <SectionHead eyebrow="Common questions" title="Frequently asked questions" />
+      <div className="faq-list">{HOME_FAQ.map((f) => <details className="faq-card" key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
+    </section>
+
+    <section className="container cta-wrap">
+      <div className="cta-card reveal">
+        <h2>Ready to test your assumptions?</h2>
+        <p>Open a calculator, write down your numbers, and see the formula behind every result.</p>
+        <div className="hero-actions"><a className="button-dark" href="/templates-tools/">Open business tools <span aria-hidden="true">→</span></a><a className="button-ghost" href="/cost-guides/">Read cost guides</a></div>
+      </div>
     </section>
   </>;
 }
