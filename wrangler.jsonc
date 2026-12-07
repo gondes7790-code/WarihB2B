@@ -1,7 +1,7 @@
 {
   // WarihKarya Worker. Separate from RUtusDev: own name, own D1 database, own secrets, own domain.
   // Admin login is Cloudflare Access (docs/DECISIONS.md, ADR-001). Run `pnpm check:release` before any deploy.
-  "name": "warihkarya",
+  "name": "warihb2b",
   "main": "worker/entry.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
@@ -12,14 +12,13 @@
     "run_worker_first": ["/api/*", "/preview/*", "/software-reviews/*", "/cost-guides/*", "/templates-tools/*", "/industries/*", "/vendors/*", "/compare/*", "/admin/*", "/media/*", "/vendors", "/compare", "/sitemap.xml", "/robots.txt"]
   },
   // Environments do not inherit bindings or vars: production is this top level, staging is repeated in full below.
-  "routes": [{ "pattern": "warihkarya.com", "custom_domain": true }],
   "d1_databases": [
     { "binding": "DB", "database_name": "warihkarya", "database_id": "da23f9d6-880a-4bbf-8211-028c4e16f6aa", "migrations_dir": "migrations" }
   ],
   // R2 bucket for uploaded images (create it first: `wrangler r2 bucket create warihkarya-media`). Files are served only through the Worker at /media/*.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "warihkarya-media" }],
   // Close the unauthenticated side doors so every admin request must come through the Access-protected domain.
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false,
   "keep_vars": true,
   "vars": {
