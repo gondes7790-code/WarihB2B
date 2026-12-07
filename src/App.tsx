@@ -10,6 +10,21 @@ import './theme.css';
 
 type AppProps = { pathname: string };
 
+type LazyImgProps = { src: string; className?: string; width?: number; height?: number; eager?: boolean; draggable?: boolean };
+
+function LazyImg({ src, className = '', width = 96, height = 80, eager = false, draggable }: LazyImgProps) {
+  const ref = useRef<HTMLImageElement>(null);
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    const img = ref.current;
+    if (img && !(img.complete && img.naturalWidth)) setPending(true);
+  }, [src]);
+  const done = () => setPending(false);
+  return <img ref={ref} className={`${className}${pending ? ' sk-loading' : ''}`.trim()} src={src} width={width} height={height} alt=""
+    aria-hidden="true" loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={draggable} onLoad={done} onError={done} />;
+}
+
+
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'SGD', 'AUD', 'IDR'] as const;
 type Currency = typeof CURRENCIES[number];
 
@@ -149,7 +164,7 @@ function PathCarousel() {
           <p>{p.detail}</p>
           <span className="path-cta">Explore <span aria-hidden="true">→</span></span>
         </span>
-        <span className="path-visual" aria-hidden="true"><img src={`/illustrations/${p.icon}.svg`} alt="" draggable={false} /></span>
+        <span className="path-visual" aria-hidden="true"><LazyImg src={`/illustrations/${p.icon}.svg`} eager={i === 0} draggable={false} /></span>
       </a>)}
     </div>
     <div className="path-controls">
@@ -176,25 +191,50 @@ function ToolStack() {
     const root = rootRef.current;
     if (!root) return;
     const cards = Array.from(root.querySelectorAll<HTMLElement>('.stack-card'));
+    const last: number[] = cards.map(() => -1);
+    let tops: number[] = [];
+    let heights: number[] = [];
     let frame = 0;
+    let listening = false;
+    const measure = () => {
+      tops = cards.map((card) => parseFloat(getComputedStyle(card).top) || 0);
+      heights = cards.map((card) => card.offsetHeight || 1);
+    };
     const update = () => {
       frame = 0;
-      cards.forEach((card, i) => {
+      const values = cards.map((_, i) => {
         const next = cards[i + 1];
-        if (!next) return;
-        const stickyTop = parseFloat(getComputedStyle(card).top) || 0;
-        const gap = next.getBoundingClientRect().top - stickyTop;
-        const progress = 1 - Math.max(0, Math.min(1, gap / card.offsetHeight));
-        card.style.setProperty('--p', progress.toFixed(3));
+        if (!next) return 0;
+        const gap = next.getBoundingClientRect().top - tops[i];
+        return Math.round((1 - Math.max(0, Math.min(1, gap / heights[i]))) * 100) / 100;
+      });
+      values.forEach((value, i) => {
+        if (value !== last[i]) { last[i] = value; cards[i].style.setProperty('--p', String(value)); }
       });
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    const onResize = () => { measure(); onScroll(); };
+    const listen = (on: boolean) => {
+      if (on === listening) return;
+      listening = on;
+      if (on) {
+        measure(); update();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onResize);
+      } else {
+        window.removeEventListener('scroll', onScroll);
+        window.removeEventListener('resize', onResize);
+      }
+    };
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver === 'undefined') listen(true);
+    else {
+      observer = new IntersectionObserver((entries) => listen(entries.some((entry) => entry.isIntersecting)), { rootMargin: '200px 0px' });
+      observer.observe(root);
+    }
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      if (observer) observer.disconnect();
+      listen(false);
       if (frame) cancelAnimationFrame(frame);
     };
   }, []);
@@ -210,24 +250,14 @@ function ToolStack() {
       </span>
       <span className="stack-art" aria-hidden="true">
         <span className="stack-index">00{i + 1}</span>
-        <img src={`/illustrations/${TOOL_ART[i % TOOL_ART.length]}.svg`} alt="" loading="lazy" decoding="async" />
+        <LazyImg src={`/illustrations/${TOOL_ART[i % TOOL_ART.length]}.svg`} />
       </span>
     </a>)}
   </div>;
 }
 
 function CustomIcon({ name, size = 48 }: { name: string; size?: number }) {
-  const illustration = `/illustrations/${name}.svg`;
-  return <img
-    className={`custom-icon custom-icon-${name}`}
-    src={illustration}
-    width={size}
-    height={Math.round(size * 0.84)}
-    alt=""
-    aria-hidden="true"
-    loading="lazy"
-    decoding="async"
-  />;
+  return <LazyImg className={`custom-icon custom-icon-${name}`} src={`/illustrations/${name}.svg`} width={size} height={Math.round(size * 0.84)} />;
 }
 
 function SearchForm({ id, className = '', value, onChange }: { id: string; className?: string; value?: string; onChange?: (value: string) => void }) {
@@ -316,7 +346,7 @@ function FloatNav() {
     sample();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
-    const timer = window.setInterval(schedule, 700);
+    const timer = window.setInterval(() => { if (!document.hidden) schedule(); }, 1500);
     return () => {
       cancelAnimationFrame(frame); clearInterval(timer);
       window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule);
@@ -419,7 +449,7 @@ function HomePage() {
     <section className="home-section container">
       <SectionHead eyebrow="By industry" title="The right questions depend on how you work." action={<ArrowLink href="/industries/">All industries</ArrowLink>} />
       <div className="ind-grid">{INDUSTRIES.map((i, n) => <a className={`ind-card tone-${n} reveal`} href={i.path} key={i.path} style={{ ['--ind-art' as string]: `url(/illustrations/${slugify(i.title)}.svg)` }}>
-        <img src={`/illustrations/${slugify(i.title)}.svg`} alt="" aria-hidden="true" loading="lazy" decoding="async" width="72" height="60" />
+        <LazyImg src={`/illustrations/${slugify(i.title)}.svg`} width={72} height={60} />
         <h3>{i.title}</h3>
       </a>)}</div>
     </section>
@@ -488,7 +518,7 @@ function PillarPage({ page }: { page: PageData }) {
         </div>
         <aside className="sidebar-card"><span className="sidebar-label">GETTING STARTED</span><b>Start from needs, not vendors.</b><p>Write down the process you want to improve, who is affected, and the implementation limits.</p><ArrowLink href="/templates-tools/procurement-checklist/">Open the procurement checklist</ArrowLink></aside>
       </div>
-      {isIndustries && <div className="card-grid cols-3 spaced">{INDUSTRIES.map((i, n) => <a className="card industry-card" href={i.path} key={i.path}><span className="industry-art"><img src={`/illustrations/${slugify(i.title)}.svg`} alt="" aria-hidden="true" loading="lazy" decoding="async" /></span><span className="card-index">0{n + 1}</span><h3>{i.title}</h3><p>{i.description}</p></a>)}</div>}
+      {isIndustries && <div className="card-grid cols-3 spaced">{INDUSTRIES.map((i, n) => <a className="card industry-card" href={i.path} key={i.path}><span className="industry-art"><LazyImg src={`/illustrations/${slugify(i.title)}.svg`} /></span><span className="card-index">0{n + 1}</span><h3>{i.title}</h3><p>{i.description}</p></a>)}</div>}
       {page.path === '/templates-tools/' && <div className="card-grid cols-3 spaced">{TOOLS.map((t) => <a className="card" href={t.path} key={t.path}><span className="badge">{t.label}</span><h3>{t.title}</h3><p>{t.summary}</p><span className="arrow-link">Open<span aria-hidden="true">→</span></span></a>)}</div>}
       {page.path === '/software-reviews/' && <div className="card-grid cols-3 spaced">{SOFTWARE_CATEGORIES.map((c) => <a className="card" href={c.path} key={c.path}><span className="badge">{c.label}</span><h3>{c.label} framework</h3><p>{c.blurb}</p><span className="arrow-link">Read framework<span aria-hidden="true">→</span></span></a>)}</div>}
       {page.path === '/cost-guides/' && <div className="card-grid cols-3 spaced">{COST_GUIDES.map((g) => <a className="card" href={g.path} key={g.path}><span className="badge">{g.label}</span><h3>{g.title}</h3><p>{g.summary}</p><span className="arrow-link">Read guide<span aria-hidden="true">→</span></span></a>)}</div>}
