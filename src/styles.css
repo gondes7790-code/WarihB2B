@@ -522,3 +522,23 @@ a.card:hover .custom-icon { transform: translateY(-2px) scale(1.07); }
 @keyframes cue-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 @media (max-width: 640px) { .scroll-cue { margin-top: -14px; margin-bottom: 10px; } }
 @media (prefers-reduced-motion: reduce) { .scroll-cue { animation: none; } }
+
+/* Original WarihKarya illustration assets — bespoke SVG artwork, no icon-pack dependency. */
+.custom-icon { display: block; width: auto; height: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 5px 7px rgba(18,107,145,.13)); transition: transform .32s var(--motion-ease), filter .32s var(--motion-ease); }
+.icon-box { overflow: visible; }
+.pillar-card .icon-box { width: 68px; height: 58px; padding: 3px; background: transparent; border: 0; box-shadow: none; }
+.pillar-card .custom-icon { width: 64px; height: 54px; }
+.tool-icon { overflow: visible; background: transparent; border: 0; }
+.dark-card .custom-icon { width: 58px; height: 50px; filter: drop-shadow(0 5px 9px rgba(52,157,231,.2)); }
+a.card:hover .custom-icon { transform: translateY(-4px) scale(1.06); filter: drop-shadow(0 9px 12px rgba(18,107,145,.2)); }
+.industry-card { display: grid; grid-template-columns: 54px 1fr; column-gap: 12px; align-content: start; }
+.industry-card .industry-art { grid-row: span 2; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(145deg,#f2f9ff,#e1f1fc); }
+.industry-art img { width: 52px; height: 46px; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(18,107,145,.12)); }
+.industry-card .card-index { grid-column: 2; grid-row: 1; width: fit-content; margin-bottom: 2px; }
+.industry-card h3, .industry-card p { grid-column: 2; }
+@media (max-width: 640px) {
+  .pillar-card .icon-box { width: 62px; height: 54px; }
+  .industry-card { grid-template-columns: 48px 1fr; }
+  .industry-card .industry-art { width: 48px; height: 48px; }
+  .industry-art img { width: 46px; height: 42px; }
+}

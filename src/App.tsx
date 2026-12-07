@@ -27,23 +27,18 @@ function Brand() {
   </a>;
 }
 
-function CustomIcon({ name, size = 24 }: { name: string; size?: number }) {
-  const paths: Record<string, React.ReactNode> = {
-    software: <><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8M12 17v4" /><path d="m7 11 3 3 6-6" /></>,
-    cost: <><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h8" /></>,
-    tools: <><path d="m14 5 5 5" /><path d="m4 20 4.5-1 9-9-3.5-3.5-9 9L4 20Z" /><path d="m12 7 5 5" /><path d="M4 4h5M4 8h3" /></>,
-    industries: <><path d="M4 21V9l6-4v16M10 21h10V4h-6v17" /><path d="M7 12h1M7 16h1M14 8h3M14 12h3M14 16h3" /></>,
-    roi: <><path d="M4 19V5M4 19h17" /><path d="m7 15 4-4 3 2 5-7" /><circle cx="19" cy="6" r="2" /></>,
-    tco: <><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2M12 2v2M12 20v2" /></>,
-    vendor: <><path d="M4 7h16M7 4h10v17H7z" /><path d="M9 11h6M9 15h4" /></>,
-    checklist: <><path d="M6 4h12v17H6z" /><path d="m9 9 1.5 1.5L13 8M9 14l1.5 1.5L13 13M9 18h6" /></>,
-  };
-  return <svg className={`custom-icon custom-icon-${name}`} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={`url(#wk-icon-${name})`} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <defs><linearGradient id={`wk-icon-${name}`} x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse"><stop stopColor="#42a5f5"/><stop offset="1" stopColor="#126b91"/></linearGradient></defs>
-    <rect x=".65" y=".65" width="22.7" height="22.7" rx="6" fill="#eaf5ff" stroke="none" opacity=".55" />
-    <circle cx="19.5" cy="4.5" r="1" fill="#42a5f5" stroke="none" />
-    {paths[name] || paths.tools}
-  </svg>;
+function CustomIcon({ name, size = 48 }: { name: string; size?: number }) {
+  const illustration = `/illustrations/${name}.svg`;
+  return <img
+    className={`custom-icon custom-icon-${name}`}
+    src={illustration}
+    width={size}
+    height={Math.round(size * 0.84)}
+    alt=""
+    aria-hidden="true"
+    loading="lazy"
+    decoding="async"
+  />;
 }
 
 function SearchForm({ id, className = '', value, onChange }: { id: string; className?: string; value?: string; onChange?: (value: string) => void }) {
@@ -186,7 +181,7 @@ function HomePage() {
 
     <section className="section container">
       <SectionHead eyebrow="RESOURCES BY INDUSTRY" title="The right questions depend on how you work." action={<ArrowLink href="/industries/">All industries</ArrowLink>} />
-      <div className="card-grid cols-3">{INDUSTRIES.map((i, n) => <a className="card industry-card reveal" href={i.path} key={i.path}><span className="card-index">0{n + 1}</span><h3>{i.title}</h3><p>{i.description}</p></a>)}</div>
+      <div className="card-grid cols-3">{INDUSTRIES.map((i, n) => <a className="card industry-card reveal" href={i.path} key={i.path}><span className="industry-art"><img src={`/illustrations/${slugify(i.title)}.svg`} alt="" aria-hidden="true" loading="lazy" decoding="async" /></span><span className="card-index">0{n + 1}</span><h3>{i.title}</h3><p>{i.description}</p></a>)}</div>
     </section>
 
     <section className="section alt"><div className="container method-inner reveal">
@@ -228,7 +223,7 @@ function PillarPage({ page }: { page: PageData }) {
         </div>
         <aside className="sidebar-card"><span className="sidebar-label">GETTING STARTED</span><b>Start from needs, not vendors.</b><p>Write down the process you want to improve, who is affected, and the implementation limits.</p><ArrowLink href="/templates-tools/procurement-checklist/">Open the procurement checklist</ArrowLink></aside>
       </div>
-      {isIndustries && <div className="card-grid cols-3 spaced">{INDUSTRIES.map((i, n) => <a className="card industry-card" href={i.path} key={i.path}><span className="card-index">0{n + 1}</span><h3>{i.title}</h3><p>{i.description}</p></a>)}</div>}
+      {isIndustries && <div className="card-grid cols-3 spaced">{INDUSTRIES.map((i, n) => <a className="card industry-card" href={i.path} key={i.path}><span className="industry-art"><img src={`/illustrations/${slugify(i.title)}.svg`} alt="" aria-hidden="true" loading="lazy" decoding="async" /></span><span className="card-index">0{n + 1}</span><h3>{i.title}</h3><p>{i.description}</p></a>)}</div>}
       {page.path === '/templates-tools/' && <div className="card-grid cols-3 spaced">{TOOLS.map((t) => <a className="card" href={t.path} key={t.path}><span className="badge">{t.label}</span><h3>{t.title}</h3><p>{t.summary}</p><span className="arrow-link">Open<span aria-hidden="true">→</span></span></a>)}</div>}
       {page.path === '/software-reviews/' && <div className="card-grid cols-3 spaced">{SOFTWARE_CATEGORIES.map((c) => <a className="card" href={c.path} key={c.path}><span className="badge">{c.label}</span><h3>{c.label} framework</h3><p>{c.blurb}</p><span className="arrow-link">Read framework<span aria-hidden="true">→</span></span></a>)}</div>}
       {page.path === '/cost-guides/' && <div className="card-grid cols-3 spaced">{COST_GUIDES.map((g) => <a className="card" href={g.path} key={g.path}><span className="badge">{g.label}</span><h3>{g.title}</h3><p>{g.summary}</p><span className="arrow-link">Read guide<span aria-hidden="true">→</span></span></a>)}</div>}
