@@ -256,10 +256,6 @@ function ToolStack() {
   </div>;
 }
 
-function CustomIcon({ name, size = 48 }: { name: string; size?: number }) {
-  return <LazyImg className={`custom-icon custom-icon-${name}`} src={`/illustrations/${name}.svg`} width={size} height={Math.round(size * 0.84)} />;
-}
-
 function SearchForm({ id, className = '', value, onChange }: { id: string; className?: string; value?: string; onChange?: (value: string) => void }) {
   return <form className={`search-form ${className}`} action="/search/" method="get" role="search">
     <label className="sr-only" htmlFor={id}>Search business resources</label>

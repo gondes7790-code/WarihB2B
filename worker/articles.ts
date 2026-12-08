@@ -1,6 +1,6 @@
 import type { Article, D1, Pillar, Status } from './types.ts';
 import { PILLARS, STATUSES } from './types.ts';
-import { DATE, ID, SLUG, isUnique, log, now } from './util.ts';
+import { ID, SLUG, isUnique, log, now, validDate } from './util.ts';
 
 export type Input = Partial<Pick<Article, 'pillar' | 'slug' | 'title' | 'summary' | 'body_md' | 'seo_title' | 'seo_description' | 'verified_at' | 'category_id' | 'industry_id' | 'author_id'>> & { tag_ids?: string[] };
 
@@ -15,7 +15,7 @@ export function validate(input: Input, partial: boolean): { ok: true; value: Inp
   if (input.pillar !== undefined || !partial) { if (!PILLARS.includes(input.pillar as Pillar)) e.push('pillar is invalid'); else v.pillar = input.pillar; }
   if (input.slug !== undefined || !partial) { if (typeof input.slug !== 'string' || !SLUG.test(input.slug) || input.slug.length > 80) e.push('slug must be lowercase letters, digits, and hyphens (max 80)'); else v.slug = input.slug; }
   str('title', 160, true); str('summary', 400, false); str('body_md', 100_000, false); str('seo_title', 70, false); str('seo_description', 170, false);
-  if (input.verified_at !== undefined && input.verified_at !== null) { if (typeof input.verified_at !== 'string' || !DATE.test(input.verified_at)) e.push('verified_at must be YYYY-MM-DD'); else v.verified_at = input.verified_at; }
+  if (input.verified_at !== undefined && input.verified_at !== null) { if (!validDate(input.verified_at)) e.push('verified_at must be a real date (YYYY-MM-DD)'); else v.verified_at = input.verified_at; }
   for (const k of ['category_id', 'industry_id'] as const) {
     if (input[k] === undefined) continue;
     if (input[k] === null) v[k] = null; else if (typeof input[k] !== 'string' || !ID.test(input[k] as string)) e.push(`${k} is invalid`); else v[k] = input[k];

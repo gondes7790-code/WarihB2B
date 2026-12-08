@@ -19,7 +19,9 @@ test('a complete configuration passes for production and staging', () => {
 });
 test('the shipped wrangler.jsonc still has placeholders, so it must fail until filled in', () => {
   const w = JSON.parse(stripJsonc(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')));
-  assert.ok(run(w).length >= 3); assert.ok(run(w, { target: 'staging' }).length >= 3);
+  assert.match(run(w).join(), /ACCESS_TEAM_DOMAIN/); assert.match(run(w).join(), /ACCESS_AUD/);
+  assert.ok(run(w, { target: 'staging' }).length >= 3);
+  assert.doesNotMatch(run(w).join(), /workers_dev|route/); // production keeps a route and no workers.dev side door
   assert.ok(w.env.staging.name !== w.name);
 });
 test('open side doors, shared resources, Better Auth, and Supabase are rejected', () => {

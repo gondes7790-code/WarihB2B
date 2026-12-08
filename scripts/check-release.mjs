@@ -41,7 +41,7 @@ export function checkRelease({ wrangler, pkg, workerSources = {}, target = 'prod
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = new URL('../', import.meta.url); const target = process.argv[2] === 'staging' ? 'staging' : 'production';
+  const root = new URL('../', import.meta.url); const target = process.argv.slice(2).includes('staging') ? 'staging' : 'production';
   const read = (p) => readFileSync(new URL(p, root), 'utf8');
   const workerSources = Object.fromEntries(readdirSync(new URL('worker/', root)).map((f) => [`worker/${f}`, read(`worker/${f}`)]));
   const errs = checkRelease({ wrangler: JSON.parse(stripJsonc(read('wrangler.jsonc'))), pkg: JSON.parse(read('package.json')), workerSources, target });

@@ -30,4 +30,9 @@ export function textField(input: Record<string, unknown>, k: string, max: number
   else out[k] = s;
 }
 
-export const validDate = (s: unknown): s is string => typeof s === 'string' && DATE.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z'));
+// Round-trip check: V8 rolls impossible days (e.g. 2026-02-31) over to the next month instead of rejecting them.
+export const validDate = (s: unknown): s is string => {
+  if (typeof s !== 'string' || !DATE.test(s)) return false;
+  const d = new Date(s + 'T00:00:00Z');
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+};

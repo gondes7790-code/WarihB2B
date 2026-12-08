@@ -81,7 +81,7 @@ export async function publicRoute(req: Request, env: Env, pathname: string): Pro
     if (!rows.length) return null; // static hub page stays as-is
     const base = env.ASSETS ? await env.ASSETS.fetch(new Request(`${env.SITE_ORIGIN}/${hub[1]}/`)) : null;
     if (!base || !base.ok) return null;
-    const html = (await base.text()).replace('</main>', `<section class="container page-content"><h2>Latest articles</h2><div class="card-grid cols-3">${rows.map((r) =>
+    const html = (await base.text()).replace('</main>', () => `<section class="container page-content"><h2>Latest articles</h2><div class="card-grid cols-3">${rows.map((r) =>
       `<a class="card" href="/${r.pillar}/${esc(r.slug)}/"><span class="badge">${esc(PILLAR_LABEL[r.pillar])}</span><h3>${esc(r.title)}</h3><p>${esc(r.summary)}</p><span class="arrow-link">Read article<span aria-hidden="true">→</span></span></a>`).join('')}</div></section></main>`);
     return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=60, s-maxage=300' } });
   }
@@ -93,5 +93,5 @@ export async function sitemap(env: Env) {
   try { if (env.ASSETS) { const r = await env.ASSETS.fetch(new Request(env.SITE_ORIGIN + '/sitemap.xml')); if (r.ok) base = await r.text(); } } catch { /* use empty base */ }
   const rows = await listPublished(env.DB); const dir = await directorySitemapUrls(env);
   const extra = [...rows.map((r) => `  <url><loc>${esc(env.SITE_ORIGIN)}/${r.pillar}/${esc(r.slug)}/</loc><lastmod>${esc(r.verified_at || (r.published_at || '').slice(0, 10))}</lastmod></url>`), ...(dir ? [dir] : [])].join('\n');
-  return new Response(base.replace('</urlset>', `${extra}\n</urlset>`), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+  return new Response(base.replace('</urlset>', () => `${extra}\n</urlset>`), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
 }
