@@ -26,6 +26,159 @@ const go = (hash) => { location.hash = hash; };
 const TODAY = new Date().toISOString().slice(0, 10);
 const PILLARS = [['software-reviews', 'Software Reviews'], ['cost-guides', 'Cost Guides'], ['templates-tools', 'Templates & Tools'], ['industries', 'Industries']];
 
+
+// ---------- Editorial Markdown tools ----------
+function inlineMarkdown(text, parent) {
+  const re = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;
+  let at = 0, m;
+  while ((m = re.exec(text))) {
+    parent.append(document.createTextNode(text.slice(at, m.index)));
+    const token = m[0]; let node;
+    if (token.startsWith('**')) { node = h('strong', {}, token.slice(2, -2)); }
+    else if (token.startsWith('*')) node = h('em', {}, token.slice(1, -1));
+    else if (token.startsWith('`')) node = h('code', {}, token.slice(1, -1));
+    else { const q = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(token); node = h('a', { href: q[2], target: '_blank', rel: 'noopener noreferrer' }, q[1]); }
+    parent.append(node); at = re.lastIndex;
+  }
+  parent.append(document.createTextNode(text.slice(at)));
+}
+function renderMarkdownPreview(source, target) {
+  target.replaceChildren();
+  const lines = (source || '').replace(/\r/g, '').split('\n'); let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    if (/^```/.test(line)) {
+      i++; const code = []; while (i < lines.length && !/^```/.test(lines[i])) code.push(lines[i++]); i++;
+      target.append(h('pre', {}, h('code', {}, code.join('\n')))); continue;
+    }
+    if (/^---+$/.test(line.trim())) { target.append(h('hr')); i++; continue; }
+    const hm = /^(#{1,3})\s+(.+)$/.exec(line);
+    if (hm) { const level = hm[1].length === 1 ? 2 : hm[1].length; const el = h('h' + level); inlineMarkdown(hm[2], el); target.append(el); i++; continue; }
+    if (/^>\s?/.test(line)) { const q = h('blockquote'); inlineMarkdown(line.replace(/^>\s?/, ''), q); target.append(q); i++; continue; }
+    if (/^\|.*\|$/.test(line) && i + 1 < lines.length && /^\|?\s*:?-{2,}/.test(lines[i+1])) {
+      const rows = [line]; i += 2; while (i < lines.length && /^\|.*\|$/.test(lines[i])) rows.push(lines[i++]);
+      const cell = (s) => s.replace(/^\||\|$/g, '').split('|').map(x => x.trim());
+      const table = h('table'), thead = h('thead'), tr = h('tr');
+      cell(rows[0]).forEach(x => { const th = h('th'); inlineMarkdown(x, th); tr.append(th); }); thead.append(tr); table.append(thead);
+      const tbody = h('tbody'); rows.slice(1).forEach(row => { const tr = h('tr'); cell(row).forEach(x => { const td = h('td'); inlineMarkdown(x, td); tr.append(td); }); tbody.append(tr); }); table.append(tbody); target.append(table); continue;
+    }
+    if (/^\s*[-*]\s+/.test(line) || /^\s*\d+[.)]\s+/.test(line)) {
+      const ordered = /^\s*\d/.test(line), list = h(ordered ? 'ol' : 'ul');
+      while (i < lines.length && (ordered ? /^\s*\d+[.)]\s+/.test(lines[i]) : /^\s*[-*]\s+/.test(lines[i]))) {
+        const li = h('li'); inlineMarkdown(lines[i++].replace(/^\s*(?:[-*]|\d+[.)])\s+/, ''), li); list.append(li);
+      } target.append(list); continue;
+    }
+    const para = h('p'); const bits = [];
+    while (i < lines.length && lines[i].trim() && !/^(#{1,3}\s|>|```|---+$|\s*[-*]\s+|\s*\d+[.)]\s+|\|.*\|$)/.test(lines[i])) bits.push(lines[i++].trim());
+    inlineMarkdown(bits.join(' '), para); target.append(para);
+  }
+}
+const PROMPT_FIELDS = ['Title','Pillar','Slug','Summary','Body','SEO title','SEO description','Methodology & sources','Tags'];
+function parseEditorialReply(raw) {
+  const lines = raw.replace(/\r/g,'').split('\n'), out = {}; let key = '';
+  const aliases = {'title':'title','judul':'title','pillar':'pillar','content pillar':'pillar','slug':'slug','summary':'summary','excerpt':'summary','body':'body_md','body markdown':'body_md','content':'body_md','seo title':'seo_title','seo description':'seo_description','methodology & sources':'methodology','sources':'methodology','tags':'tags'};
+  for (const line of lines) {
+    const m = /^@@\s*(.+?)\s*:?\s*$/.exec(line);
+    if (m) { key = aliases[m[1].toLowerCase().trim()] || ''; if (key && !(key in out)) out[key] = []; continue; }
+    if (key) out[key].push(line);
+  }
+  Object.keys(out).forEach(k => out[k] = out[k].join('\n').trim());
+  return out;
+}
+function promptStudio() {
+  const title = inp('title'), pillar = sel('pillar', PILLARS, 'cost-guides');
+  const audience = sel('audience', [['procurement leaders','Procurement leaders'],['business owners','Business owners'],['finance teams','Finance teams'],['IT decision-makers','IT decision-makers'],['operations leaders','Operations leaders'],['general B2B readers','General B2B readers']], 'procurement leaders');
+  const format = sel('format', [['guide','Practical cost / procurement guide'],['review','Software review'],['comparison','Vendor or solution comparison'],['template','Template / operational resource'],['industry','Industry explainer'],['howto','How-to / implementation guide']], 'guide');
+  const objective = area('objective'); objective.rows = 3;
+  const evidence = area('evidence'); evidence.rows = 5;
+  const constraints = area('constraints'); constraints.rows = 3;
+  const research = h('input', { type:'checkbox', checked:true });
+  const result = area('prompt'); result.rows = 18; result.readOnly = true;
+  const build = () => {
+    const titleText = title.value.trim() || '[Insert working title]';
+    const p = `You are a senior B2B editorial researcher and writer for WarihKarya, an English-language authority and resource portal for business software, procurement, costs, operational tools, and industry decision-making.
+
+EDITORIAL ASSIGNMENT
+Working title: ${titleText}
+Content pillar: ${pillar.value}
+Content format: ${format.value}
+Primary audience: ${audience.value}
+Reader outcome: ${objective.value.trim() || 'Help the reader make a clearer, evidence-led business decision.'}
+Research mode: ${research.checked ? 'Research current, primary and authoritative sources. Cite every material factual claim with source name, URL and access/verification date.' : 'Use only the supplied evidence. Do not add unsupported facts.'}
+
+WARIHKARYA EDITORIAL STANDARD
+- Write in clear, precise, natural professional English. Be useful to decision-makers; avoid sales language, generic openings and empty claims.
+- Start with the real business problem, decision, cost pressure or operational context. Never open with “This is…” or “In today’s…”.
+- Explain assumptions, scope, trade-offs, limitations and who the guidance applies to.
+- Separate verified facts, vendor claims, estimates and editorial analysis.
+- Never invent prices, features, integrations, ROI, performance, compliance status, customer counts, benchmarks or quotes.
+- For pricing and product details, state region, plan, currency and verification date where available. If not verified, mark [VERIFY: detail].
+- Do not imply WarihKarya tested a product or interviewed a source unless the supplied evidence says so.
+- Use specific examples only when supported; do not fabricate case studies.
+- Use comparison tables only when criteria are comparable and evidence exists. Do not create ratings or rankings without a disclosed method.
+- Include practical next steps and decision criteria relevant to ${audience.value}.
+
+SOURCE MATERIAL / FACTS
+${evidence.value.trim() || '[No source material supplied. Identify evidence gaps; do not fabricate facts.]'}
+
+ADDITIONAL EDITORIAL CONSTRAINTS
+${constraints.value.trim() || 'No additional constraints.'}
+
+OUTPUT CONTRACT
+Return one complete response using these exact field markers, with no introduction or commentary outside them:
+@@ Title
+[Concise, descriptive title]
+@@ Pillar
+[One of: software-reviews, cost-guides, templates-tools, industries]
+@@ Slug
+[lowercase-hyphenated URL slug]
+@@ Summary
+[Useful 1–2 sentence summary]
+@@ Body
+[Full article in the WarihKarya Markdown subset: ## and ### headings, paragraphs, **bold**, *italic*, bullets, numbered steps, blockquotes, simple pipe tables and horizontal rules. Do not use HTML or H1. Structure must fit the topic, not a generic template.]
+@@ SEO title
+[Search title, ideally concise]
+@@ SEO description
+[Accurate meta description]
+@@ Methodology & sources
+[Research method, scope, limitations and source URLs; if no research, state that]
+@@ Tags
+[Comma-separated relevant tags]
+
+Do not output empty filler. Use [VERIFY: …] where a material fact cannot be established.`;
+    result.value = p;
+  };
+  const copy = h('button', { type:'button', onclick: () => { result.select(); document.execCommand('copy'); say('Prompt copied.'); } }, 'Copy prompt');
+  const buildBtn = h('button', { type:'button', onclick: build }, 'Generate prompt');
+  const card = h('section', { class:'card prompt-card' },
+    h('div', { class:'eyebrow' }, 'EDITORIAL WORKSPACE / AI BRIEF'),
+    h('h1', {}, 'Prompt Studio'),
+    h('p', { class:'muted' }, 'Build a WarihKarya-specific brief. The output format matches the editor’s automatic field importer.'),
+    h('div', { class:'row' }, f('Working title', title), f('Content pillar', pillar), f('Content format', format), f('Primary audience', audience)),
+    f('Reader outcome', objective), f('Source material, verified facts and URLs', evidence), f('Additional constraints', constraints),
+    h('label', { class:'checkline' }, research, ' Allow current-source research (AI must cite sources it actually checks)'),
+    h('div', { class:'actions' }, buildBtn, copy),
+    f('Generated prompt', result),
+    h('p', { class:'hint' }, 'Workflow: generate → copy into your AI tool → copy its full response → paste into the article editor’s AI import box. Nothing is published automatically.'));
+  build();
+  app.replaceChildren(card);
+}
+function importPanel(form, fields) {
+  const box = area('ai_reply'); box.rows = 5; box.placeholder = 'Paste the complete AI response containing @@ field markers. Pasting will parse it automatically.';
+  const status = h('p', { class:'muted' }, 'Fields not included in the response remain unchanged. Review all imported content before saving.');
+  const apply = () => {
+    const parsed = parseEditorialReply(box.value);
+    const mapped = {title:'title',pillar:'pillar',slug:'slug',summary:'summary',body_md:'body_md',seo_title:'seo_title',seo_description:'seo_description'};
+    let count = 0;
+    Object.entries(mapped).forEach(([k,name]) => { if (parsed[k] && fields[name]) { fields[name].value = parsed[k]; fields[name].dispatchEvent(new Event('input',{bubbles:true})); count++; } });
+    status.textContent = count ? `${count} fields imported. Review the values and Markdown preview, then save manually.` : 'No recognised @@ markers found. Use the Prompt Studio output format.';
+    status.className = count ? 'success-text' : 'error-text';
+  };
+  box.addEventListener('paste', ev => { const text = ev.clipboardData?.getData('text') || ''; if (/^\s*@@/m.test(text)) { ev.preventDefault(); box.value = text; apply(); } });
+  return h('section', {class:'card import-card'}, h('h2',{},'AI response importer'), h('p',{class:'muted'},'Paste a structured WarihKarya response. The parser fills matching fields without saving or publishing.'), box, h('div',{class:'actions'}, h('button',{type:'button',onclick:apply},'Parse and fill fields'), h('button',{type:'button',class:'ghost',onclick:()=>{box.value='';status.textContent='Importer cleared.'}},'Clear')), status);
+}
+
 // ---------- Articles ----------
 async function articleList() {
   const status = new URLSearchParams(location.hash.split('?')[1] || '').get('status') || '';
@@ -44,11 +197,22 @@ async function articleEdit(id) {
     say('Saved.'); if (isNew) go('#/articles/' + saved.id); else articleEdit(id);
   }) },
   h('div', { class: 'row' }, f('Pillar', sel('pillar', PILLARS, a.pillar)), f('Slug', inp('slug', a.slug)), f('Verified date (YYYY-MM-DD)', inp('verified_at', a.verified_at))),
-  f('Title', inp('title', a.title)), f('Summary', area('summary', a.summary)), f('Body (Markdown subset)', area('body_md', a.body_md)),
+  f('Title', inp('title', a.title)), f('Summary', area('summary', a.summary)),
+  (() => {
+    const bodyField = area('body_md', a.body_md); bodyField.className = 'markdown-source'; bodyField.rows = 22;
+    const preview = h('article', {class:'markdown-preview'}); preview.hidden = true;
+    const sourceTab = h('button',{type:'button',class:'ghost active',onclick:()=>{bodyField.hidden=false;preview.hidden=true;sourceTab.classList.add('active');previewTab.classList.remove('active');}},'Markdown');
+    const previewTab = h('button',{type:'button',class:'ghost',onclick:()=>{renderMarkdownPreview(bodyField.value,preview);bodyField.hidden=true;preview.hidden=false;previewTab.classList.add('active');sourceTab.classList.remove('active');}},'Preview');
+    bodyField.addEventListener('input',()=>{if(!preview.hidden)renderMarkdownPreview(bodyField.value,preview);});
+    return h('section',{class:'editor-card'},h('div',{class:'editor-heading'},h('div',{},h('h2',{},'Article body'),h('p',{class:'muted'},'Write in Markdown. Preview is rendered locally and safely.')),h('div',{class:'tab-actions'},sourceTab,previewTab)),bodyField,preview,h('p',{class:'hint'},'Supported: ## / ### headings, paragraphs, bold, italic, inline code, lists, quotes, tables, links and horizontal rules. HTML is not supported.'));
+  })(),
   h('div', { class: 'row' }, f('SEO title', inp('seo_title', a.seo_title)), f('SEO description', inp('seo_description', a.seo_description))),
   h('div', { class: 'row' }, f('Author', sel('author_id', auths.map((x) => [x.id, x.name]), a.author_id || 'editorial-team')), f('Category', sel('category_id', [['', '—'], ...cats.map((x) => [x.id, x.name])], a.category_id)), f('Industry', sel('industry_id', [['', '—'], ...inds.map((x) => [x.id, x.name])], a.industry_id))),
   h('fieldset', {}, h('legend', {}, 'Tags (max 10)'), tags.length ? tags.map((t) => h('label', { style: 'display:inline-block;margin-right:12px;font-weight:400' }, h('input', { type: 'checkbox', name: 'tag', value: t.id, checked: a.tag_ids.includes(t.id), style: 'width:auto' }), ' ' + t.name)) : h('span', { class: 'muted' }, 'No tags yet (Taxonomy page).')),
   h('div', { class: 'actions' }, h('button', {}, 'Save')));
+  const fieldMap = Object.fromEntries([...form.elements].filter(e => e.name).map(e => [e.name,e]));
+  const importer = importPanel(form, fieldMap);
+  form.insertBefore(importer, form.firstChild);
   const parts = [h('h1', {}, isNew ? 'New article' : a.title), form];
   if (!isNew) {
     const setStatus = (to) => guard(async () => { await api('POST', `articles/${id}/status`, { status: to }); say(`Status: ${to}.`); articleEdit(id); });
@@ -143,8 +307,8 @@ async function media() {
 }
 
 // ---------- Router ----------
-const SECTIONS = [['articles', 'Articles'], ['vendors', 'Vendors'], ['comparisons', 'Comparisons'], ['taxonomy', 'Taxonomy'], ['media', 'Media']];
-const routes = { articles: [articleList, articleEdit], vendors: [vendorList, vendorEdit], comparisons: [comparisonList, comparisonEdit], taxonomy: [taxonomy], media: [media] };
+const SECTIONS = [['articles', 'Articles'], ['prompt', 'Prompt Studio'], ['vendors', 'Vendors'], ['comparisons', 'Comparisons'], ['taxonomy', 'Taxonomy'], ['media', 'Media']];
+const routes = { articles: [articleList, articleEdit], prompt: [promptStudio], vendors: [vendorList, vendorEdit], comparisons: [comparisonList, comparisonEdit], taxonomy: [taxonomy], media: [media] };
 async function route() {
   const [sec, id] = (location.hash.replace(/^#\//, '').split('?')[0] || 'articles').split('/'); const r = routes[sec] || routes.articles;
   document.getElementById('nav').replaceChildren(...SECTIONS.map(([k, t]) => h('a', { href: '#/' + k, 'aria-current': k === sec ? 'page' : false }, t)));
