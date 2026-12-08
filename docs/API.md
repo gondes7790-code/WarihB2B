@@ -31,7 +31,7 @@ In article Markdown, an image is only rendered when it sits on its own line and 
 `GET /api/search?q=` (2–80 characters): published articles (title matches first, then summary, then body; max 20) and published vendors (max 10). `%`/`_` are literal. Optional `RATE_LIMITER_PUBLIC` binding applies. This is a LIKE search; move to FTS5 if the corpus grows past a few thousand rows (D1 cannot export databases containing virtual tables).
 
 ## Admin screens and public pages
-`/admin/` serves the admin app (`public/admin/`: articles with workflow and revisions, vendors with pricing, comparisons with a sourced cell editor, taxonomy, media). The Worker returns 401/403 for it like any admin route, sends `noindex` and `no-store`, and every action goes through `/api/admin/*`. All data is inserted as text, never as HTML.
+`/admin/` serves the admin app (`public/admin/`, plain ES modules, no build step: overview with stale-fact alerts, articles with workflow, revisions, Markdown preview and AI import, vendors with pricing, comparisons with a sourced cell editor, taxonomy, media, Prompt Builder, activity log). The Worker returns 401/403 for it like any admin route, sends `noindex` and `no-store`, and every action goes through `/api/admin/*`. All data is inserted as text, never as HTML.
 Public HTML: `/vendors/`, `/vendors/:slug/`, `/compare/`, `/compare/:slug/` (published only; canonical URL, breadcrumbs, source link and check date on every fact, disclaimer; no Product/Review/rating markup). Empty indexes are `noindex`. Both are in `sitemap.xml`; `/admin/` is disallowed in `robots.txt`.
 
 ## Deploy additions
@@ -45,3 +45,14 @@ Public HTML: `/vendors/`, `/vendors/:slug/`, `/compare/`, `/compare/:slug/` (pub
 `PUT /:id/cells {item_id, criterion_id, value, source_url, verified_at}`: upsert one fact. Source URL (http/https) and check date (YYYY-MM-DD, not in the future) are required.
 Publishing needs `summary`, `methodology`, at least 2 products that are **published vendors**, at least 1 criterion, and a sourced cell for every product × criterion (409 `not_publishable` lists what is missing). Adding or removing products/criteria on a published comparison returns 409 `unpublish_first`. There are no score, rating, or rank fields by design.
 Public read-only: `GET /api/comparisons` and `GET /api/comparisons/:slug` (published only; `checked_at` is the oldest cell date; includes a disclaimer; hidden again if any product's vendor is unpublished). There is no HTML comparison page yet.
+
+## Admin helpers (`worker/adminTools.ts`)
+- `GET /api/admin/me` -> `{ email }` (the signed-in admin).
+- `GET /api/admin/summary` -> counts by status for articles, vendors and comparisons, media count, and the lists the Overview screen shows: `stale_articles` (published, `verified_at` older than 90 days), `stale_prices`, `in_review`, `recent`.
+- `GET /api/admin/logs?limit=1..200` -> latest `activity_logs` rows.
+- `POST /api/admin/markdown` `{ body_md }` -> `{ html, headings }` from `worker/md.ts`, the same renderer as public pages, so the editor Preview matches what readers get.
+
+## Admin front-end notes
+- `public/admin/fields.js`: the `@@ Label` import parser, the Markdown normaliser (turns AI output into the dialect `worker/md.ts` renders: `##`/`###`, bullets, bold, links, `/media/` images), editorial checks and import plans. `promptBuilder.js`: the prompts. Both are pure and covered by `test/admin-tools.test.mjs`.
+- The renderer has no numbered lists, tables, italics or quotes. The prompts forbid them and the importer converts them (tables and numbered lists become bullets), with a warning for each change.
+- `seo_title` is used as the whole `<title>`, so prompts and the importer keep the ` | WarihKarya` suffix inside the 70-character limit.

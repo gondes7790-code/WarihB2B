@@ -1,5 +1,5 @@
 # Browser test of the admin UI + public pages. Run from the repo root:  python3 test/e2e/admin.e2e.py
-import subprocess, sys, time, urllib.request
+import re, subprocess, sys, time, urllib.request
 from playwright.sync_api import sync_playwright, expect
 PORT = 4173; BASE = f"http://localhost:{PORT}"
 srv = subprocess.Popen(["node", "test/e2e/server.mjs"], env={"PORT": str(PORT), "PATH": "/usr/bin:/usr/local/bin:/bin"}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -13,7 +13,8 @@ try:
         pg.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
         pg.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" and "409" not in m.text else None)  # 409 = the deliberate "incomplete table cannot publish" check
         pg.on("dialog", lambda d: d.accept())
-        pg.goto(BASE + "/admin/"); expect(pg.locator("h1")).to_have_text("Articles")
+        pg.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.fulfill(status=200, content_type="text/css", body=""))  # stub web fonts: keeps the run offline-safe
+        pg.goto(BASE + "/admin/"); expect(pg.locator("h1")).to_have_text("Overview")
         # taxonomy
         pg.goto(BASE + "/admin/#/taxonomy"); expect(pg.locator("h1")).to_have_text("Taxonomy")
         form = pg.locator("section", has=pg.locator("h2", has_text="Categories")).locator("form")
@@ -53,6 +54,22 @@ try:
         import base64, pathlib
         png = pathlib.Path("/tmp/t.png"); png.write_bytes(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="))
         pg.goto(BASE + "/admin/#/media"); expect(pg.locator("h1")).to_have_text("Media"); pg.set_input_files("input[type=file]", str(png)); pg.fill("[name=alt]", "Pixel"); pg.click("button:has-text('Upload')"); expect(pg.locator("code")).to_contain_text("![Pixel](/media/")
+        # overview, prompt builder, AI import (Markdown normalised), preview, activity log
+        pg.goto(BASE + "/admin/#/overview"); expect(pg.locator("h1")).to_have_text("Overview"); expect(pg.locator(".kpi").first).to_be_visible()
+        pg.goto(BASE + "/admin/#/prompt"); expect(pg.locator("h1")).to_have_text("Prompt Builder")
+        pg.fill("[name=title]", "SaaS pricing models explained"); pr = pg.input_value("textarea.out")
+        assert "WarihKarya" in pr and "@@ Body" in pr and "SaaS pricing models explained" in pr and "Cost Guides" in pr and "[VERIFY:" in pr and "NOT supported: tables" in pr, pr[:400]
+        pg.locator("label.cb", has_text="Alpha").locator("input").check(); expect(pg.locator("textarea.out")).to_have_value(re.compile(r"alpha\.example\.com/pricing"))
+        pg.locator("button.kind", has_text="Vendor profile").click(); assert "Summary" in pg.input_value("textarea.out") and "no ratings" in pg.input_value("textarea.out").lower()
+        ai = "```markdown\n@@ Title\nSaaS Pricing Models Explained\n@@ Slug\nsaas-pricing\n@@ Pillar\nCost Guides\n@@ Summary\nHow per-seat and usage pricing differ.\n@@ Body\n# SaaS Pricing Models Explained\n\n## Models\n\n1. Per seat\n2. Usage based *only*\n\n| Model | Fits |\n|---|---|\n| Seat | Stable teams |\n\n## Sources\n- [Vendor](https://alpha.example.com/pricing) - checked 2026-12-01\n@@ Tags\nsaas, pricing\n@@ Verified date\n2026-12-01\n@@ SEO title\nSaaS Pricing Models\n@@ SEO description\nCompare per-seat and usage pricing for business software.\n@@ Editor notes\n- check seat counts\n```"
+        pg.goto(BASE + "/admin/#/articles/new"); expect(pg.locator("h1")).to_have_text("New article"); pg.locator(".imp textarea").fill(ai); pg.click("button:has-text('Fill all fields')")
+        expect(pg.locator(".ok-box")).to_contain_text("fields filled"); assert pg.input_value("[name=slug]") == "saas-pricing" and pg.input_value("[name=pillar]") == "cost-guides"
+        bd = pg.input_value("[name=body_md]"); assert "- Per seat" in bd and "| Model" not in bd and "*only*" not in bd and not bd.startswith("# "), bd
+        assert pg.input_value("[name=seo_title]").endswith("| WarihKarya"); expect(pg.locator(".note-box").first).to_be_visible()
+        pg.click("button:has-text('Save')"); expect(pg.locator("h2", has_text="Workflow")).to_be_visible()
+        pg.click("button[role=tab]:has-text('Preview')"); expect(pg.locator(".pv h2").first).to_have_text("Models"); expect(pg.locator(".pv li").first).to_have_text("Per seat")
+        pg.goto(BASE + "/admin/#/articles?status=draft"); expect(pg.locator("tbody tr", has_text="SaaS Pricing Models Explained")).to_be_visible()
+        pg.goto(BASE + "/admin/#/activity"); expect(pg.locator("h1")).to_have_text("Activity log"); expect(pg.locator("td", has_text="Created article").first).to_be_visible()
         # access boundary
         assert pg.request.get(BASE + "/admin/").headers.get("x-robots-tag", "").startswith("noindex")
         pg.request.get(BASE + "/__who?e="); assert pg.request.get(BASE + "/admin/").status == 401 and pg.request.get(BASE + "/api/admin/articles").status == 401

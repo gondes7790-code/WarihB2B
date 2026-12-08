@@ -8,6 +8,7 @@ import type { Kind } from './taxonomy.ts';
 import { vendorAdmin } from './vendors.ts';
 import { comparisonAdmin } from './comparisons.ts';
 import { mediaAdmin } from './media.ts';
+import { toolsAdmin } from './adminTools.ts';
 import { ID, readJson } from './util.ts';
 
 async function articleAdmin(req: Request, env: Env, parts: string[], actor: string): Promise<Response> {
@@ -72,5 +73,6 @@ export async function adminRoute(req: Request, env: Env, pathname: string, resol
   if (res === 'vendors') return vendorAdmin(req, env, parts, actor);
   if (res === 'comparisons') return comparisonAdmin(req, env, parts, actor);
   if (res === 'media') return mediaAdmin(req, env, parts, actor);
+  if (res === 'me' || res === 'summary' || res === 'logs' || res === 'markdown') return toolsAdmin(req, env, parts, actor);
   return json({ error: 'not_found' }, 404);
 }

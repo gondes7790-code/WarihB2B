@@ -38,4 +38,4 @@ Home page: hero + search, four stat cards, four path tiles, six industry tiles, 
 
 ## Implementation boundaries
 
-Calculators compute in the browser and send nothing to a server. No vendor, price, score, or test result is invented. Admin screens are in `public/admin/` (`/admin/`); public vendor and comparison pages are at `/vendors/` and `/compare/`. Browser test: `pnpm test:e2e` (needs Python Playwright). Not built yet: public tag pages, downloadable templates, analytics, and deployment. Nothing here touches RUtusDev or its Supabase Auth.
+Calculators compute in the browser and send nothing to a server. No vendor, price, score, or test result is invented. Admin screens are in `public/admin/` (`/admin/`: overview, articles with AI import and Markdown preview, vendors, comparisons, taxonomy, media, Prompt Builder, activity log); public vendor and comparison pages are at `/vendors/` and `/compare/`. Browser test: `pnpm test:e2e` (needs Python Playwright). Not built yet: public tag pages, downloadable templates, analytics, and deployment. Nothing here touches RUtusDev or its Supabase Auth.
