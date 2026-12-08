@@ -51,3 +51,9 @@ test('the shipped wrangler.jsonc has no side door and has a production route (on
     assert.ok(errs.some((e) => /placeholder/i.test(e)), `${target} must still fail on placeholders`);
   }
 });
+
+test('App.tsx never reads event.currentTarget inside a setState updater (it is null by then and unmounts the page)', () => {
+  const src = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const bad = src.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /set[A-Z]\w*\(\s*\(?\w+\)?\s*=>[^;]*\b(?:e|event)\.(?:currentTarget|target)\b/.test(l) || /set[A-Z]\w*\(\s*\(?\w+\)?\s*=>[^;]*\.map\([^;]*\b(?:e|event)\.currentTarget\b/.test(l));
+  assert.deepEqual(bad, [], `read the value before calling setState: ${JSON.stringify(bad)}`);
+});
