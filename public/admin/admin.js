@@ -5,12 +5,23 @@ import { articleList, articleEdit } from './v-articles.js';
 import { vendorList, vendorEdit, comparisonList, comparisonEdit } from './v-vendors.js';
 import { taxonomy, media } from './v-library.js';
 import { promptBuilder } from './v-prompt.js';
+import { stats, sparkline, fmtNum, delta } from './v-stats.js';
 
-const NAV = { overview: ['Overview', 'dash'], articles: ['Articles', 'doc'], vendors: ['Vendors', 'building'], comparisons: ['Comparisons', 'scale'], taxonomy: ['Taxonomy', 'tag'], media: ['Media', 'image'], prompt: ['Prompt Builder', 'spark'], activity: ['Activity log', 'clock'] };
-const GROUPS = [['Main', ['overview']], ['Content', ['articles', 'vendors', 'comparisons', 'taxonomy', 'media', 'prompt']], ['System', ['activity']]];
-const routes = { overview: [overview], articles: [articleList, articleEdit], vendors: [vendorList, vendorEdit], comparisons: [comparisonList, comparisonEdit], taxonomy: [taxonomy], media: [media], prompt: [promptBuilder], activity: [activity] };
+const NAV = { overview: ['Overview', 'dash'], stats: ['Visitors', 'chart'], articles: ['Articles', 'doc'], vendors: ['Vendors', 'building'], comparisons: ['Comparisons', 'scale'], taxonomy: ['Taxonomy', 'tag'], media: ['Media', 'image'], prompt: ['Prompt Builder', 'spark'], activity: ['Activity log', 'clock'] };
+const GROUPS = [['Main', ['overview', 'stats']], ['Content', ['articles', 'vendors', 'comparisons', 'taxonomy', 'media', 'prompt']], ['System', ['activity']]];
+const routes = { overview: [overview], stats: [stats], articles: [articleList, articleEdit], vendors: [vendorList, vendorEdit], comparisons: [comparisonList, comparisonEdit], taxonomy: [taxonomy], media: [media], prompt: [promptBuilder], activity: [activity] };
 
 const parse = () => { const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?'); const [sec, id] = path.split('/'); return { sec: routes[sec] ? sec : 'overview', id: id || null, query: new URLSearchParams(query) }; };
+
+function traffic(t) {
+  if (!t) return null;
+  const dl = (k) => { const x = delta(t.current[k], t.previous[k]); return x ? h('small', { class: x.up ? 'up' : 'down' }, `${x.t} vs previous 7 days`) : h('small', { class: 'dim' }, '\u00a0'); };
+  const num = (label, k) => h('div', { class: 'tn' }, h('small', { class: 'dim' }, label), h('b', {}, fmtNum(t.current[k])), dl(k));
+  return h('section', { class: 'card2 traffic' }, h('h2', {}, icon('chart'), 'Visitors, last 7 days', h('a', { class: 'lnk more', href: '#/stats' }, 'Details')),
+    t.error ? h('p', { class: 'note-box', role: 'alert' }, t.error) : [
+      !t.collecting ? h('p', { class: 'note-box' }, 'ANALYTICS_SALT is not set, so no visits are being measured.') : null,
+      h('div', { class: 'tr3' }, num('Visitors (estimate)', 'visitors'), num('Pageviews', 'pageviews'), num('Sessions', 'sessions'), t.series.length ? h('div', { class: 'tn sp' }, sparkline(t.series)) : null)]);
+}
 
 async function overview() {
   const d = await api('GET', 'summary'); const n = (o, k) => o[k] || 0; const dr = (c) => `${c} draft${c === 1 ? '' : 's'}`;
@@ -28,6 +39,7 @@ async function overview() {
       kpi('Vendors published', n(d.vendors, 'published'), dr(n(d.vendors, 'draft')), 'sky', 'building', '#/vendors'),
       kpi('Comparisons published', n(d.comparisons, 'published'), dr(n(d.comparisons, 'draft')), 'lilac', 'scale', '#/comparisons'),
       kpi('Media files', d.media, 'in the library', 'rose', 'image', '#/media')),
+    traffic(d.traffic),
     h('div', { class: 'cols' },
       h('section', { class: 'card2' }, h('h2', {}, icon('alert'), 'Needs attention'), attention.length ? h('ul', { class: 'plain' }, attention) : h('p', { class: 'empty' }, `Nothing is waiting. Facts and prices younger than ${STALE_DAYS} days, and no article is stuck in review.`)),
       h('section', { class: 'card2' }, h('h2', {}, icon('clock'), 'Recently edited'), d.recent.length ? h('ul', { class: 'plain' }, d.recent.map((a) => h('li', {}, h('a', { href: '#/articles/' + a.id }, a.title), h('small', { class: 'dim' }, `${PILLAR_NAME[a.pillar] || a.pillar} \u00b7 ${timeAgo(a.updated_at)}`), status(a.status)))) : h('p', { class: 'empty' }, 'No articles yet. Start with the Prompt Builder or write one directly.'))),

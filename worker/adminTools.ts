@@ -2,6 +2,7 @@ import type { Env } from './types.ts';
 import { json } from './auth.ts';
 import { readJson } from './util.ts';
 import { renderMarkdown } from './md.ts';
+import { trafficSnapshot } from './analytics.ts';
 
 /** Facts and prices older than this many days are flagged on the admin overview ("verified" dates must stay honest). */
 export const STALE_DAYS = 90;
@@ -19,7 +20,7 @@ async function summary(env: Env) {
   const stalePrices = (await db.prepare("SELECT p.id, p.vendor_id, v.name AS vendor_name, p.plan_name, p.verified_at FROM vendor_pricing p JOIN vendors v ON v.id = p.vendor_id WHERE v.deleted_at IS NULL AND v.status = 'published' AND p.verified_at < ? ORDER BY p.verified_at LIMIT 8").bind(old).all()).results;
   const inReview = (await db.prepare("SELECT id, pillar, title, updated_at FROM articles WHERE deleted_at IS NULL AND status = 'in_review' ORDER BY updated_at DESC LIMIT 5").all()).results;
   const recent = (await db.prepare('SELECT id, pillar, title, status, updated_at FROM articles WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT 6').all()).results;
-  return { articles: await byStatus(env, 'articles'), vendors: await byStatus(env, 'vendors'), comparisons: await byStatus(env, 'comparisons'), media: Number(media?.c ?? 0), stale_days: STALE_DAYS, stale_articles: staleArticles, stale_prices: stalePrices, in_review: inReview, recent };
+  return { articles: await byStatus(env, 'articles'), vendors: await byStatus(env, 'vendors'), comparisons: await byStatus(env, 'comparisons'), media: Number(media?.c ?? 0), stale_days: STALE_DAYS, stale_articles: staleArticles, stale_prices: stalePrices, in_review: inReview, recent, traffic: await trafficSnapshot(env) };
 }
 
 /** Small read-only helpers for the admin screens: identity, overview numbers, activity log, and the Markdown preview. */

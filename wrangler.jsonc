@@ -17,6 +17,10 @@
   ],
   // R2 bucket for uploaded images (create it first: `wrangler r2 bucket create warihkarya-media`). Files are served only through the Worker at /media/*.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "warihkarya-media" }],
+  // Analytics beacon rate limit (period must be 10 or 60 seconds). namespace_id only has to be unique within the Cloudflare account.
+  "ratelimits": [{ "name": "RATE_LIMITER_COLLECT", "namespace_id": "3004", "simple": { "limit": 60, "period": 60 } }],
+  // Daily 20:00 UTC = 03:00 Asia/Jakarta: purge analytics dedup hashes (2 days) and old aggregates (400 days).
+  "triggers": { "crons": ["0 20 * * *"] },
   // Close the unauthenticated side doors so every admin request must come through the Access-protected domain.
   "workers_dev": false,
   "preview_urls": false,
@@ -29,7 +33,7 @@
     "ACCESS_TEAM_DOMAIN": "REPLACE_WITH_TEAM.cloudflareaccess.com",
     "ACCESS_AUD": "REPLACE_WITH_ACCESS_APPLICATION_AUD_TAG"
   },
-  // Secret (not in this file): ADMIN_EMAIL. Set per environment with `wrangler secret put ADMIN_EMAIL [--env staging]`.
+  // Secrets (not in this file): ADMIN_EMAIL and ANALYTICS_SALT (>= 32 random chars). Set per environment with `wrangler secret put NAME [--env staging]`.
   "env": {
     "staging": {
       "name": "warihkarya-staging",
@@ -40,6 +44,8 @@
         { "binding": "DB", "database_name": "warihkarya-staging", "database_id": "REPLACE_WITH_STAGING_D1_ID", "migrations_dir": "migrations" }
       ],
       "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "warihkarya-media-staging" }],
+      "ratelimits": [{ "name": "RATE_LIMITER_COLLECT", "namespace_id": "3005", "simple": { "limit": 60, "period": 60 } }],
+      "triggers": { "crons": ["0 20 * * *"] },
       "vars": {
         "SITE_ORIGIN": "https://staging.warihkarya.com",
         "CSP_REPORT_ONLY": "0",

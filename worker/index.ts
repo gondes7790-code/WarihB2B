@@ -8,6 +8,7 @@ import { vendorPublic } from './vendors.ts';
 import { comparisonPublic } from './comparisons.ts';
 import { directoryRoute } from './directory.ts';
 import { mediaPublic } from './media.ts';
+import { collect } from './analytics.ts';
 
 /** `resolve` returns the Cloudflare Access identity (see worker/access.ts); tests inject a stub. */
 export function createHandler(resolve: SessionResolver) {
@@ -17,6 +18,7 @@ export function createHandler(resolve: SessionResolver) {
       const done = (r: Response) => secure(r, path, env.CSP_REPORT_ONLY === '1');
       try {
         const admin = await adminRoute(req, env, path, resolve); if (admin) return done(admin);
+        if (path === '/api/analytics/collect') return done(await collect(req, env));
         const readOnly = req.method === 'GET' || req.method === 'HEAD';
         if (readOnly && path === '/api/search') return done(await searchRoute(req, env, url));
         if (readOnly) { const v = await vendorPublic(env, path); if (v) return done(v); const c = await comparisonPublic(env, path); if (c) return done(c); }

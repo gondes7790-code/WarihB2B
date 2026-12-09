@@ -18,6 +18,8 @@ export interface Env {
   ACCESS_AUD: string;         // Audience (AUD) tag of the Access application that protects the admin paths
   RATE_LIMITER_ADMIN?: { limit(o: { key: string }): Promise<{ success: boolean }> };
   RATE_LIMITER_PUBLIC?: { limit(o: { key: string }): Promise<{ success: boolean }> }; // optional, public search
+  RATE_LIMITER_COLLECT?: { limit(o: { key: string }): Promise<{ success: boolean }> }; // analytics beacon
+  ANALYTICS_SALT?: string;    // secret, >= 32 random chars: salt of the daily visitor hash. Without it nothing is measured
   CSP_REPORT_ONLY?: string;
 }
 export type Session = { email: string };

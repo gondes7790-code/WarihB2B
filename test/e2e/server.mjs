@@ -16,7 +16,7 @@ const ASSETS = { fetch: async (req) => {
 } };
 const bytes = new Map();
 const MEDIA = { put: async (k, v, o) => { bytes.set(k, { v: new Uint8Array(v), t: o?.httpMetadata?.contentType }); }, get: async (k) => (bytes.has(k) ? { body: new Blob([bytes.get(k).v]).stream(), httpEtag: '"e"' } : null), delete: async (k) => { bytes.delete(k); } };
-const env = { DB: makeD1(), ASSETS, MEDIA, SITE_ORIGIN: ORIGIN, ADMIN_EMAIL: 'admin@warihkarya.com' };
+const env = { DB: makeD1(), ASSETS, MEDIA, SITE_ORIGIN: ORIGIN, ADMIN_EMAIL: 'admin@warihkarya.com', ANALYTICS_SALT: 'e2e-analytics-salt-'.repeat(2) };
 let who = 'admin@warihkarya.com';
 const app = createHandler(async () => (who ? { email: who } : null));
 createServer(async (rq, rs) => {

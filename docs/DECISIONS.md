@@ -32,7 +32,7 @@ These were chosen while building and have not been confirmed. Say so if you want
 |---|---|---|
 | Migration `0003` adds the foundation tables | Migrations `0001`–`0002` are the foundation; `0003_comparisons.sql` adds comparisons | The guide's `0003` was not in the files provided |
 | Separate `software_products` and `research_sources` | Vendors carry products' pricing; every price/comparison cell stores its own `source_url` and `verified_at` | Simpler, still traceable. Split later if one vendor needs many products |
-| `analytics_daily` | Not built | Needs a privacy decision (what to count, retention) |
+| `analytics_daily` | Built (migration `0004`, `docs/ANALYTICS.md`): first-party aggregates, no cookie, no raw IP/UA, dedup hash deleted after 2 days, aggregates kept 400 days | Same design as the AutoTur project. Day boundary is Asia/Jakarta |
 | Admin screens | Built as a dependency-free vanilla-JS app in `public/admin/` (not React), served only to the verified admin | Keeps the admin independent of the React build; say so if you want React |
 | Public vendor/comparison pages | `/vendors/` and `/compare/` (not under a pillar) so they cannot collide with article slugs | Change the prefixes if you prefer another URL scheme |
 | Template downloads | Not built | See `TODO.md` |

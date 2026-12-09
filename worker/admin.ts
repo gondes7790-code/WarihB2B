@@ -9,6 +9,7 @@ import { vendorAdmin } from './vendors.ts';
 import { comparisonAdmin } from './comparisons.ts';
 import { mediaAdmin } from './media.ts';
 import { toolsAdmin } from './adminTools.ts';
+import { analyticsAdmin } from './analytics.ts';
 import { ID, readJson } from './util.ts';
 
 async function articleAdmin(req: Request, env: Env, parts: string[], actor: string): Promise<Response> {
@@ -72,6 +73,7 @@ export async function adminRoute(req: Request, env: Env, pathname: string, resol
   if ((KINDS as readonly string[]).includes(res)) return taxonomyRoute(req, env, res as Kind, parts, actor);
   if (res === 'vendors') return vendorAdmin(req, env, parts, actor);
   if (res === 'comparisons') return comparisonAdmin(req, env, parts, actor);
+  if (res === 'analytics') return analyticsAdmin(req, env, parts);
   if (res === 'media') return mediaAdmin(req, env, parts, actor);
   if (res === 'me' || res === 'summary' || res === 'logs' || res === 'markdown') return toolsAdmin(req, env, parts, actor);
   return json({ error: 'not_found' }, 404);

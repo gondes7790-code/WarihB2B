@@ -31,7 +31,7 @@ export async function page(env: Env, opts: { title: string; description: string;
 ${opts.indexable ? `<link rel="canonical" href="${esc(url)}">` : ''}
 <meta property="og:type" content="article"><meta property="og:title" content="${esc(opts.title)}"><meta property="og:description" content="${esc(opts.description)}">${opts.indexable ? `<meta property="og:url" content="${esc(url)}">` : ''}
 <meta property="og:image" content="${esc(env.SITE_ORIGIN)}/og-warihkarya.png"><meta name="twitter:card" content="summary_large_image">
-${s.head}${(opts.jsonld || []).map(ld).join('')}</head><body>
+${s.head}${(opts.jsonld || []).map(ld).join('')}<script src="/beacon.js" defer></script></head><body>
 <div id="root">${s.header}<main id="main">${opts.body}</main>${s.footer}</div></body></html>`;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': opts.indexable ? 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' : 'no-store' } });
 }

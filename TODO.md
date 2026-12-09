@@ -20,7 +20,7 @@
 - Hydration in a real browser against the Vite client bundle.
 
 ## Roadmap (not started)
-P0 audit of the full RUtusDev repo (Git, migrations, wrangler); admin screens; public vendor, comparison and tag pages; downloadable templates (budget, SOP, reports); R2 media; analytics; staging and production.
+P0 audit of the full RUtusDev repo (Git, migrations, wrangler); admin screens; public vendor, comparison and tag pages; downloadable templates (budget, SOP, reports); R2 media; staging and production.
 
 ## Backend status (merged package)
 - Worker side (milestone 1 and 2) is merged into this package: see `pnpm test` for the current count.
@@ -28,5 +28,5 @@ P0 audit of the full RUtusDev repo (Git, migrations, wrangler); admin screens; p
 - Dynamic article pages are served by the Worker from the prerendered home page's header, footer, and CSS. They ship no client JS (the site header has no scripts, so nothing is lost).
 - Done since: staging `env` block, `pnpm check:release`, comparison API (migration 0003), ADR-001 (Cloudflare Access). 52 tests pass (`node --test scripts/*.test.mjs test/*.test.mjs`); `tsc -p tsconfig.worker.json` is clean.
 - Done since: admin screens (`/admin/`), public vendor and comparison HTML pages, sitemap entries, browser end-to-end test (`pnpm test:e2e`, passes in Chromium).
-- Open: public tag pages, analytics, downloadable templates, real deploy.
+- Open: public tag pages, downloadable templates, real deploy. Before first deploy of analytics: `wrangler secret put ANALYTICS_SALT`, run `pnpm db:migrate:remote`.
 - Not run offline: `pnpm install`, `vite build`, `tsc` for the frontend config, `wrangler dev`, real D1/R2/Access.

@@ -287,12 +287,13 @@ export const PAGES: PageData[] = [
   },
   {
     path: '/privacy-policy/', title: 'Privacy Policy | WarihKarya',
-    description: 'WarihKarya preview privacy information and how the public calculators process input.',
+    description: 'WarihKarya preview privacy information, first-party visitor statistics, and how the public calculators process input.',
     eyebrow: 'PRIVACY', heading: 'Calculator input is processed on your device.',
     intro: 'This page describes how the preview behaves. It does not replace legal review before a public launch.',
     kind: 'policy', indexable: true, tags: ['privacy', 'data'],
     blocks: [
       { heading: 'Calculators', body: 'Values entered into the ROI and TCO calculators are computed in the browser and are not sent to a calculation endpoint in this preview. Do not enter confidential information you do not need to.' },
+      { heading: 'Visitor statistics', body: "The site counts visits with its own first-party counter. When a public page loads, your browser tells this site's server the page path and the referring website. No cookie is set, nothing you type into the calculators is included, and visitors who send Do Not Track or Global Privacy Control are not counted. Your IP address and browser details are combined with a secret key into a daily code that is used only to avoid double counting and is deleted after 2 days. Only aggregate figures are kept, for up to 400 days: page views, estimated visitors and sessions, traffic source, device type, and country once enough visits exist." },
       { heading: 'Third-party fonts', body: 'This preview loads the Inter and Plus Jakarta Sans font families from Google Fonts through fonts.googleapis.com and fonts.gstatic.com. When your browser requests the font files, that provider may receive technical connection metadata such as your IP address and request details. Self-hosting the fonts before release would remove these requests.' },
       { heading: 'Hosting services', body: 'Hosting services may process technical request data to operate and secure the site. Processing details, retention, legal basis, and the operator contact must be confirmed before the site is published.' },
       { heading: 'Accounts and forms', body: 'This preview offers no signup, reader login, payments, or data-submission forms. The policy must be updated if new functions are added.' },
